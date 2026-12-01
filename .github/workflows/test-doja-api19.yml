@@ -17,6 +17,7 @@ permissions:
 jobs:
   api19-runtime-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Checkout project and pinned JL-Mod source
         uses: actions/checkout@v4
@@ -61,5 +62,18 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           working-directory: upstream/JL-Mod
-          script: ./gradlew --no-daemon :app:connectedEmulatorDebugAndroidTest
+          script: |
+            set -Eeuo pipefail
+            adb wait-for-device
+            adb logcat -c
+            on_exit() {
+              status=$?
+              if [ "$status" -ne 0 ]; then
+                echo "API 19 instrumentation failed; collecting emulator logcat"
+                adb logcat -d -v time || true
+              fi
+              exit "$status"
+            }
+            trap on_exit EXIT
+            ./gradlew --no-daemon --stacktrace :app:connectedEmulatorDebugAndroidTest
 
