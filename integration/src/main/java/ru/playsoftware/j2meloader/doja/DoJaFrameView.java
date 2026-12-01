@@ -18,6 +18,7 @@ import android.view.View;
 public final class DoJaFrameView extends View {
     private final Paint paint = new Paint();
     private volatile Bitmap frame;
+    private volatile int frameSessionId = -1;
 
     public DoJaFrameView(Context context) {
         super(context);
@@ -29,15 +30,25 @@ public final class DoJaFrameView extends View {
     }
 
     public void present(Bitmap bitmap) {
+        present(bitmap, -1);
+    }
+
+    public void present(Bitmap bitmap, int sessionId) {
         if (bitmap == null || bitmap.isRecycled()) {
             return;
         }
+        frameSessionId = sessionId;
         frame = bitmap;
         postInvalidate();
     }
 
+    public int getFrameSessionId() {
+        return frameSessionId;
+    }
+
     public void clearFrame() {
         frame = null;
+        frameSessionId = -1;
         postInvalidate();
     }
 
