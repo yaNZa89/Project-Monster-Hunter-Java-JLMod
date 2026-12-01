@@ -51,6 +51,18 @@ CLASSES=(
   opendoja/host/ogl/OglSoftwareRenderer.java
   opendoja/host/ogl/AndroidOglHardwareBackend.java
   opendoja/g3d/DojaGraphics3DRenderer.java
+  opendoja/g3d/OptJ3DRenderer.java
+  opendoja/g3d/MascotFigure.java
+  opendoja/g3d/MbacModel.java
+  opendoja/g3d/MascotActionTableData.java
+  opendoja/g3d/SoftwareTexture.java
+  opendoja/g3d/TextureCoordinateTransform.java
+  com/nttdocomo/ui/graphics3d/Figure.java
+  com/nttdocomo/ui/graphics3d/_Graphics3DInternalAccess.java
+  com/nttdocomo/ui/graphics3d/_PrimitiveRenderStateAccess.java
+  com/nttdocomo/opt/ui/j3d/Figure.java
+  com/nttdocomo/opt/ui/j3d/Texture.java
+  com/nttdocomo/opt/ui/j3d/PrimitiveArray.java
   opendoja/g3d/Software3DContext.java
   opendoja/g3d/MascotLoader.java
   opendoja/g3d/D4ObjectLoader.java
