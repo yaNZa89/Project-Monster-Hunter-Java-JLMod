@@ -10,6 +10,7 @@ import android.view.KeyEvent;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.InvocationHandler;
@@ -289,11 +290,32 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
         }
 
         File runtimeApk = new File(runtimeDir, "reference-runtime.apk");
-        if (!runtimeApk.isFile()) {
+        File assetVersion = new File(runtimeDir, "runtime-asset-version.txt");
+        String installedVersion = Long.toString(installedPackageUpdateTime());
+        boolean refreshRuntime = !runtimeApk.isFile()
+                || !installedVersion.equals(readSmallText(assetVersion));
+        if (refreshRuntime) {
+            File temporaryApk = new File(runtimeDir, "reference-runtime.apk.tmp");
             try (InputStream input = context.getAssets().open(RUNTIME_ASSET);
-                 FileOutputStream output = new FileOutputStream(runtimeApk)) {
+                 FileOutputStream output = new FileOutputStream(temporaryApk)) {
                 copy(input, output);
             }
+            if (runtimeApk.exists() && !runtimeApk.delete()) {
+                throw new IOException("Cannot replace cached DoJa runtime APK");
+            }
+            if (!temporaryApk.renameTo(runtimeApk)) {
+                temporaryApk.delete();
+                throw new IOException("Cannot commit embedded DoJa runtime APK");
+            }
+            writeSmallText(assetVersion, installedVersion);
+            File[] cachedDex = runtimeDir.listFiles(file ->
+                    file.getName().matches("classes[0-9]*\\.dex\\.jar"));
+            if (cachedDex != null) {
+                for (File file : cachedDex) {
+                    file.delete();
+                }
+            }
+            clearDirectoryContents(context.getDir("doja-dex-opt", Context.MODE_PRIVATE));
         }
 
         List<String> dexNames = new ArrayList<>();
@@ -319,21 +341,24 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
                     continue;
                 }
                 File jar = new File(runtimeDir, dexName + ".jar");
-                try (InputStream input = zip.getInputStream(dexEntry);
-                     ZipOutputStream output = new ZipOutputStream(new FileOutputStream(jar))) {
-                    byte[] magic = new byte[8];
-                    int read = readFully(input, magic);
-                    if (read != 8 || magic[0] != 'd' || magic[1] != 'e'
-                            || magic[2] != 'x' || magic[3] != '\n'
-                            || magic[4] != '0' || magic[5] != '3' || magic[6] != '5'
-                            || magic[7] != 0) {
-                        throw new IOException("DoJa DEX is not Android 4.4-compatible DEX 035: "
-                                + dexName);
+                if (!jar.isFile() || jar.length() == 0
+                        || jar.lastModified() < runtimeApk.lastModified()) {
+                    try (InputStream input = zip.getInputStream(dexEntry);
+                         ZipOutputStream output = new ZipOutputStream(new FileOutputStream(jar))) {
+                        byte[] magic = new byte[8];
+                        int read = readFully(input, magic);
+                        if (read != 8 || magic[0] != 'd' || magic[1] != 'e'
+                                || magic[2] != 'x' || magic[3] != '\\n'
+                                || magic[4] != '0' || magic[5] != '3' || magic[6] != '5'
+                                || magic[7] != 0) {
+                            throw new IOException("DoJa DEX is not Android 4.4-compatible DEX 035: "
+                                    + dexName);
+                        }
+                        output.putNextEntry(new ZipEntry("classes.dex"));
+                        output.write(magic);
+                        copy(input, output);
+                        output.closeEntry();
                     }
-                    output.putNextEntry(new ZipEntry("classes.dex"));
-                    output.write(magic);
-                    copy(input, output);
-                    output.closeEntry();
                 }
                 if (dexPath.length() > 0) {
                     dexPath.append(File.pathSeparator);
