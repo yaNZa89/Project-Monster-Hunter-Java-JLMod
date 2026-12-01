@@ -156,6 +156,23 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             for (String className : required) {
                 runtimeLoader.loadClass(className);
             }
+            Class<?> bufferedImageClass =
+                    runtimeLoader.loadClass("opendoja.compat.awt.image.BufferedImage");
+            Object bufferedImage = bufferedImageClass
+                    .getConstructor(int.class, int.class, int.class)
+                    .newInstance(2, 2, 2);
+            Bitmap bitmap = (Bitmap) bufferedImageClass.getMethod("getBitmap")
+                    .invoke(bufferedImage);
+            if (bitmap == null || bitmap.getWidth() != 2 || bitmap.getHeight() != 2) {
+                throw new IllegalStateException("DoJa BufferedImage did not expose its Android Bitmap");
+            }
+            DoJaFrameView frameView = new DoJaFrameView(context);
+            frameView.present(bitmap, 19);
+            if (frameView.getFrameSessionId() != 19) {
+                throw new IllegalStateException("JL-Mod DoJa frame view rejected the test frame");
+            }
+            frameView.clearFrame();
+            bitmap.recycle();
             configureHostServices(runtimeLoader);
             return true;
         } finally {
