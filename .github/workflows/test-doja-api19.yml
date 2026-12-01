@@ -1,0 +1,65 @@
+name: Test embedded DoJa runtime on Android API 19
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/test-doja-api19.yml"
+      - "integration/**"
+      - "tools/apply_doja_overlay.sh"
+      - "tools/patch_microactivity.py"
+      - "PocketDoJa-legacy-v1.3.0a-api19-debug.apk"
+
+permissions:
+  contents: read
+
+jobs:
+  api19-runtime-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project and pinned JL-Mod source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configure Android SDK and API19 emulator image
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export PATH="$ANDROID_HOME/cmdline-tools/16.0/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          yes | sdkmanager --licenses || true
+          sdkmanager --licenses </dev/null
+          sdkmanager --install \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "emulator" \
+            "platform-tools" \
+            "system-images;android-19;default;x86"
+
+      - name: Apply DoJa-only source and smoke test overlay
+        run: bash tools/apply_doja_overlay.sh
+
+      - name: Run no-game runtime smoke test on API 19
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 19
+          target: default
+          arch: x86
+          profile: Nexus 5
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          disable-animations: true
+          working-directory: upstream/JL-Mod
+          script: ./gradlew --no-daemon :app:connectedEmulatorDebugAndroidTest
+
