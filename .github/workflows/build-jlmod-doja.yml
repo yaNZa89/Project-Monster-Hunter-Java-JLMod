@@ -9,6 +9,7 @@ on:
       - "integration/**"
       - "tools/apply_doja_overlay.sh"
       - "tools/patch_microactivity.py"
+      - "tools/patch_doja_installer.py"
       - "tools/enable_compact_release.py"
       - "PocketDoJa-legacy-v1.3.0a-api19-debug.apk"
 
