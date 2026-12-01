@@ -40,8 +40,8 @@ public final class DoJaClassLoader extends DexClassLoader {
                 || name.startsWith("com.nttdocomo.")
                 || name.startsWith("com.docomostar.")
                 || name.startsWith("com.acrodea.")
-                || name.startsWith("com.android.dx.")
-                || name.startsWith("org.objectweb.asm.")
+                // Use JL-Mod's existing dexlib toolchain (dx 1.13 + ASM 9.6)
+                // for PocketDoJa's JamDexHost bytecode rewrite and JAR-to-DEX.
                 || name.startsWith("j$.")
                 // PocketDoJa bundles its own DoJa-oriented Connector API.
                 // Do not let JL-Mod's MIDP Connector classes shadow it.
