@@ -2,7 +2,7 @@ package ru.playsoftware.j2meloader.doja;
 
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.DialogInterface;
+import android.content.DialogInterface;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
