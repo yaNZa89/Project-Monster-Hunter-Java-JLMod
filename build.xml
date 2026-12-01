@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="MonsterHunter-i-J2ME" default="jar" basedir=".">
+    <property environment="env"/>
+    <property name="src.dir" value="src"/>
+    <property name="build.dir" value="build"/>
+    <property name="classes.dir" value="${build.dir}/classes"/>
+    <property name="dist.dir" value="dist"/>
+    <property name="app.name" value="MonsterHunter"/>
+    <property name="wtk.home" value="${env.WTK_HOME}"/>
+    <property name="midp.jar" value="${wtk.home}/lib/midpapi20.jar"/>
+    <property name="cldc.jar" value="${wtk.home}/lib/cldcapi11.jar"/>
+
+    <target name="check-toolchain">
+        <available file="${midp.jar}" property="midp.exists"/>
+        <available file="${cldc.jar}" property="cldc.exists"/>
+        <fail unless="midp.exists" message="MIDP API not found. Set WTK_HOME to a Java ME Wireless Toolkit installation."/>
+        <fail unless="cldc.exists" message="CLDC API not found under WTK_HOME/lib."/>
+    </target>
+
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+    </target>
+
+    <target name="compile" depends="check-toolchain">
+        <mkdir dir="${classes.dir}"/>
+        <javac srcdir="${src.dir}" destdir="${classes.dir}"
+               source="1.3" target="1.3" encoding="UTF-8"
+               bootclasspath="${cldc.jar}:${midp.jar}"
+               includeantruntime="false" debug="true"/>
+    </target>
+
+    <target name="jar" depends="compile">
+        <mkdir dir="${dist.dir}"/>
+        <jar destfile="${dist.dir}/${app.name}.jar" basedir="${classes.dir}"
+             manifest="resources/MANIFEST.MF"/>
+        <length file="${dist.dir}/${app.name}.jar" property="jar.size"/>
+        <copy file="resources/${app.name}.jad.template" tofile="${dist.dir}/${app.name}.jad">
+            <filterset>
+                <filter token="JAR_SIZE" value="${jar.size}"/>
+            </filterset>
+        </copy>
+        <echo message="Created ${dist.dir}/${app.name}.jar (${jar.size} bytes) and .jad"/>
+    </target>
+</project>
