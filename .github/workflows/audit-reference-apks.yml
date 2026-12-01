@@ -1,4 +1,4 @@
-name: Audit reference APK binaries # includes extended DoJa host/input/bitmap audit
+name: Audit reference APK binaries # includes extended DoJa host/input/bitmap and keypad audit
 
 on:
   workflow_dispatch:
