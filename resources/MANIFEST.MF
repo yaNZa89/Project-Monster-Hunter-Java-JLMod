@@ -1,0 +1,7 @@
+Manifest-Version: 1.0
+MIDlet-Name: Monster Hunter i
+MIDlet-Version: 0.1.0
+MIDlet-Vendor: Community Port
+MIDlet-1: Monster Hunter i,,com.yanza89.monsterhunter.MHMidlet
+MicroEdition-Profile: MIDP-2.0
+MicroEdition-Configuration: CLDC-1.1
