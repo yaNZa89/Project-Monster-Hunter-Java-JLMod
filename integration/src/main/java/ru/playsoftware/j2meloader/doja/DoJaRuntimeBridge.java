@@ -146,11 +146,16 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
     }
 
     private void runLaunch(File jamFile) {
+        ClassLoader previousContextLoader = Thread.currentThread().getContextClassLoader();
         try {
             if (closed.get()) {
                 return;
             }
             runtimeLoader = loadRuntimeClassLoader();
+            // JamLauncher derives the game class loader's parent from the
+            // current thread context loader. It must see the isolated DoJa
+            // runtime, not JL-Mod's MIDP host loader.
+            Thread.currentThread().setContextClassLoader(runtimeLoader);
             configureHostServices(runtimeLoader);
 
             Class<?> pathsClass = runtimeLoader.loadClass("j$.nio.file.Paths");
@@ -212,6 +217,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
                 notifyError(unwrap(error));
             }
         } finally {
+            Thread.currentThread().setContextClassLoader(previousContextLoader);
             clearRuntimeHooks();
         }
     }
