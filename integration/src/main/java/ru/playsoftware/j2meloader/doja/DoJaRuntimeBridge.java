@@ -755,6 +755,67 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
         controller.getClass().getMethod(name, int.class).invoke(controller, code);
     }
 
+    private long installedPackageUpdateTime() throws Exception {
+        PackageInfo info = context.getPackageManager()
+                .getPackageInfo(context.getPackageName(), 0);
+        return info.lastUpdateTime;
+    }
+
+    private static String readSmallText(File file) throws IOException {
+        if (file == null || !file.isFile()) {
+            return "";
+        }
+        byte[] buffer = new byte[128];
+        try (FileInputStream input = new FileInputStream(file)) {
+            int count = input.read(buffer);
+            if (count < 0 || input.read() != -1) {
+                return "";
+            }
+            return new String(buffer, 0, count, "UTF-8").trim();
+        }
+    }
+
+    private static void writeSmallText(File file, String value) throws IOException {
+        File parent = file.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IOException("Cannot create cache metadata directory: " + parent);
+        }
+        try (FileOutputStream output = new FileOutputStream(file, false)) {
+            output.write((value == null ? "" : value).getBytes("UTF-8"));
+            output.getFD().sync();
+        }
+    }
+
+    private static void clearDirectoryContents(File directory) throws IOException {
+        if (directory == null || !directory.exists()) {
+            return;
+        }
+        File[] children = directory.listFiles();
+        if (children == null) {
+            throw new IOException("Cannot list cache directory: " + directory);
+        }
+        for (File child : children) {
+            if (child.isDirectory()) {
+                clearDirectoryContents(child);
+            }
+            if (!child.delete()) {
+                throw new IOException("Cannot clear stale DEX cache entry: " + child);
+            }
+        }
+    }
+
+    private static void invokeStaticBooleanIfPresent(ClassLoader loader, String className,
+                                                     String methodName, boolean value) {
+        if (loader == null) {
+            return;
+        }
+        try {
+            loader.loadClass(className).getMethod(methodName, boolean.class)
+                    .invoke(null, value);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void invokeStaticIfPresent(ClassLoader loader, String className,
                                               String methodName) {
         if (loader == null) {
