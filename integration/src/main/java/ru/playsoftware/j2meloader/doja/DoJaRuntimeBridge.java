@@ -201,8 +201,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 String name = entries.nextElement().getName();
-                if (name.matches("classes([2-9][0-9]*)?\\.dex")
-                        || "classes.dex".equals(name)) {
+                if (name.matches("classes[0-9]*\\.dex")) {
                     dexNames.add(name);
                 }
             }
