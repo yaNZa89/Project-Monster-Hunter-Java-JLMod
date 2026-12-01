@@ -53,7 +53,7 @@ jobs:
       - name: Enable minified, installable release build
         run: python3 tools/enable_compact_release.py upstream/JL-Mod/app/build.gradle.kts
 
-      - name: Build compact ARMv7 emulator APK
+      - name: Build compact Universal emulator APK
         working-directory: upstream/JL-Mod
         shell: bash
         run: |
@@ -65,9 +65,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find upstream/JL-Mod/app/build/outputs/apk/emulator/release -type f -name '*.apk' | grep -i 'armeabi-v7a' | head -n 1 || true)"
+          APK="$(find upstream/JL-Mod/app/build/outputs/apk/emulator/release -type f -iname '*universal*.apk' | head -n 1 || true)"
           if [[ -z "$APK" ]]; then
-            echo "ARMv7 release APK not found" >&2
+            echo "Universal release APK not found" >&2
             find upstream/JL-Mod/app/build/outputs/apk -type f -name '*.apk' -print
             exit 1
           fi
@@ -75,10 +75,21 @@ jobs:
           "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
           grep -q "sdkVersion:'14'" /tmp/apk-badging.txt
           grep -q "targetSdkVersion:'34'" /tmp/apk-badging.txt
-          unzip -Z1 "$APK" | grep -q '^assets/doja-runtime.apk$'
-          unzip -Z1 "$APK" | grep -q '^lib/armeabi-v7a/'
+          unzip -Z1 "$APK" | grep -q '^assets/doja-runtime.apk
+
+      - name: Upload compact ARMv7 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: jlmod-doja-universal-compact-release
+          path: upstream/JL-Mod/app/build/outputs/apk/emulator/release/*universal*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+          for ABI in armeabi-v7a arm64-v8a x86 x86_64; do
+            unzip -Z1 "$APK" | grep -q "^lib/$ABI/"
+          done
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
-          echo "Verified compact APK: $APK"
+          echo "Verified Universal compact APK: $APK"
           ls -lh "$APK"
           sha256sum "$APK"
 
