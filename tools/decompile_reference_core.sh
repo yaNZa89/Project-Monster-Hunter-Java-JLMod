@@ -31,7 +31,11 @@ CLASSES=(
   opendoja/host/DoJaRuntime.java
   opendoja/host/JamLauncher.java
   opendoja/host/JamMetadataResolver.java
+  opendoja/host/JamGameJarLocator.java
   opendoja/host/JamGameClassLoaderFactory.java
+  opendoja/host/DoJaEncoding.java
+  opendoja/host/LaunchConfig.java
+  opendoja/host/DoJaProfile.java
   opendoja/host/DesktopLauncher.java
   opendoja/host/DesktopSurface.java
   opendoja/host/ExternalFrameRenderer.java
