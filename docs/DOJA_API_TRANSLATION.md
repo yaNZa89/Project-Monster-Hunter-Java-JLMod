@@ -1,48 +1,59 @@
-# Generic DoJa API integration strategy
+# DoJa API translation strategy for a standalone JL-Mod converter
 
 ## Goal
 
-Implement a general DoJa runtime inside JL-Mod, independent of any one game. DoJa applications should use the standard JL-Mod launcher/session experience while the compatibility layer absorbs DoJa-specific APIs and platform behavior.
+Convert generic DoJa JAM/JAR/optional SP packages into ordinary Java ME/MIDP JAR packages that JL-Mod's existing MIDP launcher can load. The converter and all compatibility classes must be implemented in this repository.
 
-## Reference
+**Runtime restriction:** the final APK must not bundle, install, launch, load or depend on PocketDoJa. PocketDoJa may be used only offline as a binary reference for API signatures and observable behavior. Do not transplant its DEX, activity shell, skin, renderer or runtime classes.
 
-Use only the supplied PocketDoJa API19 APK as the DoJa binary reference. Inspect its manifest, DEX, resources, native libraries, loader, class execution path, graphics and Android service integration. Do not use public PocketDoJa source checkouts. Use pinned JL-Mod source as the host foundation and audit Remod Jafar differences before altering host behavior.
+## Conversion model
 
-## Runtime areas to inventory
+The output JAR contains:
+- original game classes after deterministic bytecode transformation;
+- JL-Mod-owned DoJa compatibility classes under the required `com.nttdocomo.*` API namespaces;
+- original game resources and a JL-Mod-managed representation of SP/scratchpad data;
+- a generated MIDP manifest that points to the DoJa app entry class through the compatibility lifecycle.
 
-- Application lifecycle and application context.
-- DoJa API classes, method signatures, constants and callback contracts.
-- Class loading, verification and bytecode/DEX bridge.
-- Event queue, timers and callback scheduling.
-- Display, Canvas, Graphics, Image, Font and repaint semantics.
-- Graphics3D, object/model lifecycle, textures, lighting, transforms and collision.
-- Audio playback, vibration and device capabilities.
-- Storage, scratchpad and application preferences.
-- JAM/ADF metadata and generic package/resource loading.
-- Error reporting, diagnostics and cleanup.
+A valid MIDP manifest alone is not conversion. A successful output must also resolve every referenced DoJa class, field and method and preserve the expected lifecycle and resource behavior.
 
-## Backend strategy
+## Bytecode analysis and transformation
 
-DoJa 5.x 3D APIs are historically based on Mascot Capsule Micro 3D Edition v4. JL-Mod's Mascot/native rendering backend is a candidate for reuse. Preserve the DoJa API contract with a dedicated facade/adapter; only delegate operations whose coordinate, state, lifecycle, resource and rendering semantics are equivalent.
+Use the ASM version already present in JL-Mod's toolchain. First build a reference inventory for every class:
+- superclass and implemented interfaces;
+- field and method descriptors;
+- method and field instructions;
+- class literals, annotations and exception types;
+- string constants that name classes/resources;
+- reflection and resource lookup patterns.
 
-Normalize the internal implementation and host integration, not the public behavior expected by DoJa bytecode. Do not assume DoJa and MIDP are identical.
+Apply narrowly scoped transformations only where semantics are known. Examples include charset alias normalization and replacement of unsupported Java library calls with equivalent JL-Mod compatibility helpers. Do not blindly apply game-specific patches. Do not remove explicit GC calls or rewrite APIs based only on matching names.
 
-## Integration order
+Generate a machine-readable report that lists each DoJa API symbol as implemented, transformed, intentionally unsupported or unresolved. Fail conversion for unresolved symbols rather than creating a JAR that only appears installable.
 
-1. Extract subsystem map from the PocketDoJa APK.
-2. Map each subsystem to JL-Mod host facilities.
-3. Define DoJa session, lifecycle, thread and rendering contracts.
-4. Implement runtime facade and class execution bridge.
-5. Implement input/events/timers/audio/vibration/storage.
-6. Implement 2D graphics and image/font services.
-7. Implement 3D API adapter and backend reuse.
-8. Add generic JAM/JAR/SP package handling.
-9. Run emulator-level fixtures, then test independent DoJa applications.
+## Compatibility API implementation areas
 
-## Current phase boundary
+1. Application lifecycle: `IApplication`, application context, start/destroy/pause/resume and callback ordering.
+2. Display and 2D graphics: `Display`, `Canvas`, `Graphics`, `Image`, `Font`, repaint and clipping semantics.
+3. Input/events: DoJa key codes, soft keys, pointer events, event serialization and timers.
+4. Storage: SP/scratchpad, ADF permissions, resource streams and per-app namespaces.
+5. Device services: vibration, clock, capability queries and error mapping.
+6. Audio: MLD/MIDI/PCM contracts mapped to JL-Mod's audio services.
+7. 3D: DoJa object model, transforms, projection, lighting, textures, depth and rendering mapped through JL-Mod's existing graphics backend.
 
-Do not inspect or modify any game JAR, JAM or SP in the current phase. No game-specific class references, resource assumptions or compatibility hacks may enter the emulator implementation. The Monster Hunter package audit is deferred and must not be used as a prerequisite.
+Implement the API facades in this repository, backed by JL-Mod host services. Do not assume MIDP and DoJa semantics are identical; preserve DoJa behavior at the facade boundary.
 
-## Status
+## Input package requirements
 
-This is the intended generic runtime plan. Binary audit and implementation remain outstanding; no integrated APK is claimed complete.
+- JAM, JAR and optional SP are resolved as a sibling package.
+- The JAR is not required to contain `META-INF/MANIFEST.MF`.
+- Parse AppClass and metadata without relying on a particular game title.
+- Validate SP length against JAM SPsize while permitting container overhead.
+- Preserve resource entry names and contents unless a documented transformation is required.
+
+## Current implementation
+
+`DoJaInstallerDialog` currently imports the package into JL-Mod's library. `DoJaPackageConverter` now provides Phase-A package inspection and MIDP-container normalization without any PocketDoJa dependency. Its normalizer preserves resources and writes MIDP manifest metadata, but it intentionally does not claim to translate DoJa bytecode or provide the DoJa API yet.
+
+The existing `DoJaRuntimeBridge` is a legacy DEX-loading prototype that bundles PocketDoJa and violates the final runtime restriction. It is not the converter architecture and must be removed from the production path before a standalone APK is delivered.
+
+See [Standalone DoJa Converter](STANDALONE_DOJA_CONVERTER.md) for the staged implementation plan.
