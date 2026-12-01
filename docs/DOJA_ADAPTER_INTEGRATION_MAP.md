@@ -19,7 +19,7 @@ This is an implementation map, not a claim that the runtime is already integrate
 
 `opendoja.host.DoJaRuntime` is a substantial session host. Its fields and methods show distinct application-callback, event, render and scheduler executors; a game thread; a surface lock; frame/presentation state; a scratchpad store; keypad state; and explicit shutdown-resource ownership. It also creates desktop window/panel objects and uses a compatibility AWT/Swing layer.
 
-**Integration consequence:** retain the DoJa API and runtime semantics, but replace its desktop host/window assumptions with JL-Mod-owned session, display and lifecycle services. Do not bring PocketDoJa's Android activities or desktop window hierarchy into the final app. There is a useful existing seam: `DoJaRuntime.setPlatformPresenter(PlatformPresenter)` accepts each presented `BufferedImage` plus its session ID. A JL-Mod display bridge can consume that callback and present the frame in the existing host surface. This avoids embedding PocketDoJa's `JamSurfaceView` or its separate activity flow. The initial bridge may copy a frame into a JL-Mod-owned bitmap; that is a compatibility bridge, not the final high-performance GL path.
+**Integration consequence:** retain the DoJa API and runtime semantics, but replace its desktop host/window assumptions with JL-Mod-owned session, display and lifecycle services. Do not bring PocketDoJa's Android activities or desktop window hierarchy into the final app. There is a useful existing seam: `DoJaRuntime.setPlatformPresenter(PlatformPresenter)` accepts each presented `BufferedImage` plus its session ID. The reference `BufferedImage.getBitmap()` returns the underlying Android `Bitmap` directly, and PocketDoJa's own `JamSurfaceView.present()` consumes that bitmap without converting the frame to a pixel array. A JL-Mod display bridge can therefore forward the same bitmap into a host-owned view without a full-frame CPU copy. The callback's session ID must be checked so late frames from an old session cannot overwrite a new game. This avoids embedding PocketDoJa's `JamSurfaceView` or its separate activity flow; the frame sink belongs in JL-Mod's existing `MicroActivity` display container.
 
 ### 2. JAM execution has a separable package/class-loading pipeline
 
@@ -67,6 +67,25 @@ The renderer contains both a software renderer and a hardware backend. The Andro
 
 **Integration consequence:** route physical Android key events from the existing JL-Mod activity into a DoJa-only input adapter before MIDP key mapping consumes them; preserve down/up/repeat ordering and never change MIDP key behavior. Reimplement the storage roots/provider against JL-Mod's application data and selected document access while preserving DoJa permission and scratchpad semantics. Bridge MLD playback to the host audio output through a DoJa audio service; keep MLD parsing/synthesis semantics separate from MIDP media APIs.
 
+## Concrete Android keypad mapping
+
+The reference Android shell routes physical `KeyEvent` values through its own preferences and then calls `JamInputController`. The controller uses `DesktopKeyInputAdapter` with a 50 ms release debounce and dispatches into `DoJaRuntime.dispatchSyntheticKey` or `dispatchHostSoftKey`.
+
+For the JL-Mod host adapter, keep the Android-to-DoJa mapping separate from MIDP `KeyMapper`. The DoJa action codes established by the reference `HostControlAction` enum are:
+
+| Android key | DoJa action |
+|---|---:|
+| D-pad left / up / right / down | 16 / 17 / 18 / 19 |
+| Enter / center | 20 |
+| Numeric 0–9 | 0–9 |
+| Star / pound | 10 / 11 |
+| Backspace / clear | 32 |
+| Menu | 35 |
+| Soft-left / soft-right | host soft keys 0 / 1 |
+| Camera (if present) | 56 |
+
+Use the host's raw Android key down/up events. Call `JamInputController.pressDojaKey(code)` and `releaseDojaKey(code)` for DoJa actions, and `pressSoft(0/1)` / `releaseSoft(0/1)` for soft keys. Ignore repeated down events at the host boundary or let the DoJa controller's pressed-key/debounce state handle them. Release all held keys on pause, focus loss and shutdown. This table is a runtime default; future JL-Mod DoJa key settings can override it without changing MIDP mappings.
+
 ## Concrete host mapping
 
 | PocketDoJa component | JL-Mod host target | Required modification |
@@ -79,7 +98,7 @@ The renderer contains both a software renderer and a hardware backend. The Andro
 | `OglSoftwareRenderer`, `Software3DContext` | DoJa software frame target integrated with JL-Mod presentation | Keep as compatibility fallback; share buffers and frame scheduling with the host |
 | `AndroidOglHardwareBackend` | One selected JL-Mod GL backend | Rework EGL/GLES entry points to use the selected context; no direct EGL14 context duplication |
 | DoJa `Graphics`, `Canvas`, `Display`, `Frame` | JL-Mod surface and drawing target | Keep DoJa public API and paint/event behavior; adapt drawing and presentation, not MIDP classes |
-| `HostInputRouter`, `DesktopKeyInputAdapter` | `MicroActivity` key events and JL-Mod key source | Add a DoJa-specific key translation path; keep the MIDP `KeyMapper` unchanged |
+| `JamInputController`, `DesktopKeyInputAdapter`, `HostControlAction` | `MicroActivity` raw Android key events | Use a DoJa-only Android-key-to-DoJa-code table and 50 ms release debounce; keep the MIDP `KeyMapper` unchanged |
 | `ScratchpadStorage`, `DoJaStorageHost` | JL-Mod app-private data and document/storage access | Preserve per-app namespaces, ADF permissions, storage error mapping and cleanup |
 | MLD players and audio presenters | JL-Mod audio output/session service | Adapt sample output, lifecycle and focus; retain MLD/MIDI parsing and timing |
 | `DoJaVibrationSupport` | JL-Mod vibration/context service | Gate capability and use the active DoJa session; do not alter MIDP vibration settings |
@@ -118,7 +137,7 @@ The renderer contains both a software renderer and a hardware backend. The Andro
 ## Status after this pass
 
 - [x] Decompiled all 42 selected PocketDoJa runtime/API classes from the exact reference APK.
-- [x] Identified the `PlatformPresenter` frame callback as a direct host-display seam, plus desktop host/window dependencies, JAM/Dex pipeline, renderer host seam, independent EGL ownership, DoJa 3D object model, input debounce and storage contracts.
+- [x] Identified the `PlatformPresenter` frame callback and direct Android `Bitmap` handoff as the host-display seam, plus desktop host/window dependencies, JAM/Dex pipeline, renderer host seam, independent EGL ownership, DoJa 3D object model, keypad action codes/debounce and storage contracts.
 - [x] Mapped those responsibilities to concrete JL-Mod source integration points.
 - [ ] Implement DoJa host/session and API19 gate.
 - [ ] Implement the generic DoJa class/resource loader.
