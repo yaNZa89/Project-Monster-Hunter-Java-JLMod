@@ -9,9 +9,19 @@ This map is based on:
 - The pinned JL-Mod source submodule at `cfb9c209c9546afe32b61dafb67398f5e91f777a`.
 - The supplied JL-Mod Remod Jafar APK inventory.
 
-The latest successful expanded reference audit is GitHub Actions run [46604746344](https://github.com/yaNZa89/Project-Monster-Hunter-Java-JLMod/actions/runs/46604746344). It decompiled all 42 selected files without JADX warnings and uploaded the selected source extracts as the `reference-apk-audit` artifact. No game package was used.
+The latest successful expanded reference audit is GitHub Actions run [46608440736](https://github.com/yaNZa89/Project-Monster-Hunter-Java-JLMod/actions/runs/46608440736). It decompiled all 42 selected files without JADX warnings and uploaded the selected source extracts as the `reference-apk-audit` artifact. No game package was used.
 
 This is an implementation map, not a claim that the runtime is already integrated.
+
+### 0. The supplied runtime DEX is directly loadable by the API19 Dalvik baseline
+
+The reference APK contains three DEX files, and all three have the `dex\\n035\\0` magic required by Android 4.4's Dalvik runtime:
+
+- `classes.dex`: 5,088,188 bytes
+- `classes2.dex`: 2,635,088 bytes
+- `classes3.dex`: 2,450,984 bytes
+
+The supplied JL-Mod APK's two DEX files are also DEX 035. This makes a multi-entry `DexClassLoader` bridge technically viable without converting the PocketDoJa runtime DEX itself. The bridge extracts each runtime DEX into a small JAR containing `classes.dex` and loads the JARs as one child-first DoJa class path. This avoids merging duplicate `javax.microedition.io` classes into JL-Mod's MIDP DEX.
 
 ## Key findings from PocketDoJa bytecode
 
@@ -137,6 +147,9 @@ Use the host's raw Android key down/up events. Call `JamInputController.pressDoj
 ## Status after this pass
 
 - [x] Decompiled all 42 selected PocketDoJa runtime/API classes from the exact reference APK.
+- [x] Verified all three PocketDoJa DEX files are DEX 035 and suitable for the API19 Dalvik loader.
+- [x] Added initial JL-Mod source bridge classes: isolated DoJa class loader, direct-Bitmap frame view and reflective runtime/session bridge.
+- [x] Added a reproducible overlay script and DoJa-only `MicroActivity` launch/lifecycle/key branch; the overlay step has succeeded in CI. Build/compile validation is still pending.
 - [x] Identified the `PlatformPresenter` frame callback and direct Android `Bitmap` handoff as the host-display seam, plus desktop host/window dependencies, JAM/Dex pipeline, renderer host seam, independent EGL ownership, DoJa 3D object model, keypad action codes/debounce and storage contracts.
 - [x] Mapped those responsibilities to concrete JL-Mod source integration points.
 - [ ] Implement DoJa host/session and API19 gate.
