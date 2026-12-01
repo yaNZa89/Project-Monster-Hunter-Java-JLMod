@@ -215,9 +215,14 @@ public final class DoJaInstallerDialog extends DialogFragment {
             copy(files.jam, new File(destination, files.jam.getName()));
             copy(files.jar, new File(destination, files.jar.getName()));
             if (files.sp != null) copy(files.sp, new File(destination, files.sp.getName()));
+            File configDirectory = new File(Config.getConfigsDir(), folderName);
+            if (!configDirectory.exists() && !configDirectory.mkdirs()) {
+                throw new IOException("Cannot create JL-Mod app configuration directory: " + configDirectory);
+            }
             appListModel.addApp(new AppItem(folderName, files.appName, files.vendor, files.version));
         } catch (IOException | RuntimeException e) {
             deleteTree(destination);
+            deleteTree(new File(Config.getConfigsDir(), folderName));
             throw e;
         }
     }
