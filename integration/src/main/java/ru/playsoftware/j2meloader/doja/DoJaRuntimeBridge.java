@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.KeyEvent;
 
 import java.io.File;
@@ -48,6 +49,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
     private static final String RUNTIME_DIR = "doja-runtime";
     private static final String SCRATCHPAD_DIR = "scratchpad";
     private static final String DATA_DIR = "runtime-data";
+    private static final String TAG = "DoJaRuntimeBridge";
 
     private final Context context;
     private final FrameSink frameSink;
@@ -296,6 +298,8 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             throw new IOException("Cannot create DoJa data root: " + dataRoot);
         }
 
+        verifyHostBytecodeToolchain(loader);
+
         Class<?> pathsClass = loader.loadClass("j$.nio.file.Paths");
         Object dataPath = makePath(pathsClass, dataRoot.getAbsolutePath());
         Class<?> pathsOwner = loader.loadClass("opendoja.host.OpenDoJaPaths");
@@ -322,6 +326,22 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
         } catch (Throwable ignored) {
             // Cache validation still checks the DEX/JAR itself when update time is unavailable.
         }
+    }
+
+    private void verifyHostBytecodeToolchain(ClassLoader loader) throws Exception {
+        Class<?> dxVersion = loader.loadClass("com.android.dx.Version");
+        Class<?> asmOpcodes = loader.loadClass("org.objectweb.asm.Opcodes");
+        Class<?> dexReader = loader.loadClass("com.android.dex.Dex");
+        ClassLoader hostLoader = context.getClassLoader();
+        if (dxVersion.getClassLoader() != hostLoader
+                || asmOpcodes.getClassLoader() != hostLoader
+                || dexReader.getClassLoader() != hostLoader) {
+            throw new IllegalStateException(
+                    "DoJa bytecode tools did not resolve to JL-Mod's host toolchain");
+        }
+        String dx = String.valueOf(dxVersion.getField("VERSION").get(null));
+        asmOpcodes.getField("ASM9");
+        Log.i(TAG, "DoJa bytecode tools: JL-Mod dx " + dx + ", ASM9");
     }
 
     private void installPlatformPresenter(ClassLoader loader) throws Exception {
