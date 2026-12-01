@@ -15,7 +15,7 @@ Build DoJa API facades/adapters that preserve the exact contracts required by ga
 - Keep GL calls on one well-defined render thread with a current EGL context.
 - Integrate DoJa frame execution with host frame scheduling where safe; avoid a second busy render loop.
 - Reuse host surface/frame lifecycle where safe; isolate GL state and renderer ownership to prevent MIDP regressions.
-- Implement DoJa Graphics2D/Graphics3D semantics on a JL-Mod-managed rendering backend. Mascot Capsule is not a drop-in replacement for DoJa Graphics3D.
+- Implement DoJa Graphics2D/Graphics3D semantics on a JL-Mod-managed rendering backend. DoJa 5.0 Graphics3D is historically based on Mascot Capsule Micro 3D Edition v4, so JL-Mod's Mascot/native backend is a strong reuse candidate; however, its API is not a drop-in replacement. Preserve DoJa method, state, timing, resource and model-loading semantics through an explicit adapter.
 - Avoid redundant bitmap/texture uploads and repeated shader/program setup.
 - Cache immutable textures, decoded resources and reusable buffers; release per-game resources on exit.
 - Measure CPU submission time, GPU/frame wait, swap time and frame pacing separately.
