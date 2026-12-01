@@ -1,0 +1,16 @@
+# Local build output
+build/
+dist/
+*.class
+*.log
+
+# Local-only extracted copyrighted assets
+private-assets/original/*
+!private-assets/original/README.md
+private-assets/extracted/*
+!private-assets/extracted/README.md
+
+# IDE files
+.idea/
+.vscode/
+nbproject/private/
