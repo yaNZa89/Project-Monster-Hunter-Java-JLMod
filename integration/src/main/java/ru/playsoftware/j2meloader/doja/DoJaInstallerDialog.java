@@ -153,7 +153,7 @@ public final class DoJaInstallerDialog extends DialogFragment {
         String packageName = value(jamInfo, "AppName");
         if (packageName.isEmpty()) packageName = stripExtension(jam.getName());
         String packageUrl = value(jamInfo, "PackageURL");
-        String remoteJarName = packageUrl.isEmpty() ? "" : new File(Uri.parse(packageUrl).getPath()).getName();
+        String remoteJarName = packageUrl.isEmpty() ? "" : fallback(Uri.parse(packageUrl).getLastPathSegment(), "");
         String jamBase = stripExtension(jam.getName());
 
         File jar = new File(jam.getParentFile(), jamBase + ".jar");
@@ -197,7 +197,7 @@ public final class DoJaInstallerDialog extends DialogFragment {
     }
 
     private void installPackage(PackageFiles files) throws IOException {
-        String base = files.appName.replaceAll("[\\\\/:*?\\"<>|]", "_").trim();
+        String base = files.appName.replaceAll("[\\\\/:*?<>|]", "_").trim();
         if (base.isEmpty()) base = stripExtension(files.jam.getName());
         File appRoot = new File(Config.getAppDir());
         if (!appRoot.exists() && !appRoot.mkdirs()) {
