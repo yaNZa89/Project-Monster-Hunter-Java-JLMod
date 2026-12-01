@@ -25,7 +25,7 @@ Do not merge APK files by ZIP extraction, copy activities blindly, or rename pac
 5. Preserve Android API 19 compatibility. Replace APIs newer than 19 only where needed; do not raise minSdk to make integration easier.
 6. Add JAM + matching JAR + optional SP import, validation and launch flow.
 7. Route physical keypad/navigation input to the active runtime. Keep Java ME behavior unchanged.
-8. Build and test both a known Java ME title and a DoJa title. Monster Hunter is the primary DoJa compatibility test.
+8. Build and test both a known Java ME title and a DoJa title. Monster Hunter is the primary DoJa compatibility test. The release deliverable is one modified JL-Mod APK; PocketDoJa is only an internal reference binary and is not installed alongside it.
 
 ## Runtime architecture
 
@@ -49,9 +49,13 @@ Prefer a separate rendering surface/context for DoJa if sharing JL-Mod's rendere
 
 ## Current status
 
-The repository contains the two APK reference binaries, Monster Hunter test files, and earlier MIDlet/porting scaffolding. No JL-Mod + DoJa integrated APK has been built yet. The earlier Monster Hunter MIDlet scaffold is obsolete for the new project goal and is retained only as historical material until the integration work replaces it.
+The repository contains the two APK reference binaries, Monster Hunter test files, and earlier MIDlet/porting scaffolding. No single modified JL-Mod + DoJa APK has been built yet. The earlier Monster Hunter MIDlet scaffold is obsolete for the new project goal and is retained only as historical material until the integration work replaces it.
 
 ## Upstream projects
 
 - JL-Mod: https://github.com/woesss/JL-Mod
 - OpenDoJa: https://github.com/GrenderG/openDoJa
+
+## Performance target
+
+The DoJa runtime must follow JL-Mod-style execution patterns: one controlled GL/render thread, host-driven frame scheduling where safe, bounded background workers, asynchronous DEX/resource loading, reusable buffers, resource/texture caching, and minimal allocation in frame-critical paths. Preserve DoJa rendering semantics rather than substituting JL-Mod's Mascot Capsule implementation. See [Performance Integration](docs/PERFORMANCE_INTEGRATION.md).
