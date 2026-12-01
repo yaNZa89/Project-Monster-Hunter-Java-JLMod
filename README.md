@@ -1,52 +1,41 @@
-# Monster Hunter i for SH — Java ME / JL-Mod Port
+# Monster Hunter i for SH — native Java ME rebuild for JL-Mod
 
-This repository is the working home for rebuilding Monster Hunter i for SH as a conventional Java ME game package (.jar + .jad) intended to run in JL-Mod.
+The project is a **full rewrite/port**, not a DoJa compatibility wrapper and not a repackaging exercise. The original DoJa program is treated as a reference for game behavior and as the source of game data. The new application is designed as an ordinary MIDP 2.0 / CLDC 1.1 Java ME game for JL-Mod.
 
-## Important status
+## Target
 
-This is a porting workspace, not a playable conversion yet. The original game is a DoJa 5.0 application. Renaming its JAR, changing its descriptor, or placing it in JL-Mod will not convert its DoJa APIs or 3D runtime into MIDP.
+- Output: `MonsterHunter.jar` + `MonsterHunter.jad`
+- Runtime: JL-Mod on Android KitKat/API 19
+- Device focus: Nokia 6300 4G, including its physical navigation keys and keypad
+- Preserve original Monster Hunter assets, characters, monsters, animation, arena layouts, and hunting mechanics as far as decoding and runtime constraints allow.
 
-The goal is to rebuild the application/runtime layer for MIDP 2.0 / CLDC 1.1, while preserving the original game assets and hunting gameplay as far as technically possible.
+## Full-rewrite rule
 
-## Existing source material in this repository
+Do not build the game around the original DoJa classes. Recreate the application in Java ME-native modules: game loop, input, scenes, resource loading, renderer, animation, collision, AI, combat, UI, audio, and save system. Implement only small adapters where they make ported game logic or converted data easier to reuse. DoJa API emulation is not the architecture.
 
-- mhi_9_ID.jam — original DoJa descriptor; identifies the title as Monster Hunter i for SH, DoJa-5.0, SH904i, 240x320.
-- mhi_9_ID.jar — original game package (856,321 bytes according to the descriptor).
-- mhi_9_ID.sp — original supplemental package (56,320 bytes).
-- A JL-Mod APK is present as a reference/runtime installer. It is not part of the game deliverable.
-- A PocketDoJa APK is also present from earlier experiments; it is legacy reference material, not the target runtime or output.
+The original bytecode is a behavioral reference to inspect, not the runtime foundation. The original data files are to be decoded and converted into formats efficient for the new Java ME engine. Any data conversion must preserve source files unchanged and record format/version/hash information.
 
-Original game files are copyrighted by their respective rights holders. Do not redistribute extracted or modified game assets publicly without permission.
+## Source materials
 
-## Target deliverable
+- `mhi_9_ID.jam` — original DoJa descriptor (DoJa 5.0, SH904i, 240x320).
+- `mhi_9_ID.jar` — original classes and game data.
+- `mhi_9_ID.sp` — supplemental data package; its internal structure still needs reverse engineering.
+- JL-Mod and MascotME are renderer/runtime research references, not assumed drop-in DoJa replacements.
 
-- MonsterHunter.jar
-- MonsterHunter.jad
-- MIDP 2.0 / CLDC 1.1
-- JL-Mod runtime
-- Physical navigation/keypad controls, including the Nokia 6300 4G control layout
+Original game material is copyrighted. Keep extracted/converted copyrighted assets local and do not publish them without permission.
 
-## Technical approach
+## Architecture direction
 
-1. Inventory and verify this repository's exact mhi_9_ID package variant.
-2. Inspect the original DoJa classes and resource formats.
-3. Implement a MIDP application shell and a compatibility layer for the APIs actually used.
-4. Decode the original model, animation, texture, terrain, collision, and game-data resources.
-5. Evaluate JL-Mod's Mascot Capsule v3 support and the pure-J2ME MascotME implementation as renderer candidates. Neither is assumed to be a drop-in replacement for DoJa 3D.
-6. Rebuild scene management, camera, player controls, monster AI, combat, UI, audio, and save behavior.
-7. Profile the arena and optimize measured bottlenecks before expanding content.
+1. **MIDP platform layer:** MIDlet lifecycle, Canvas, key events, timing, RMS persistence, sound and device capability checks.
+2. **Game core:** deterministic update loop, state machine, scene transitions, gameplay rules and event dispatch.
+3. **Asset pipeline:** parsers for original containers and converters to compact engine-native model, texture, animation, map and collision data.
+4. **3D engine:** renderer abstraction with a tested JL-Mod-compatible backend; model/skin/animation, camera, materials, depth, lighting and 2D overlay.
+5. **World/gameplay:** terrain, collision, player, monster AI, combat/hit reactions, camera behavior, HUD, menus, audio and saves.
+6. **Device input:** configurable Nokia 6300 4G navigation/keypad mapping, verified against actual JL-Mod key codes.
+7. **Profiling:** frame time, render stages, animation, AI, collision, heap and asset loading measured separately on the target device.
 
-See docs/PORT_PLAN.md and docs/ASSET_INVENTORY.md.
+See `docs/PORT_PLAN.md`, `docs/REWRITE_ARCHITECTURE.md`, and `docs/ASSET_INVENTORY.md`.
 
-## Repository layout
+## Status
 
-- src/ — new MIDlet source
-- resources/ — manifest and JAD template
-- docs/ — port plan and reverse-engineering notes
-- research/ — runtime and license research
-- tools/ — future extractors, validators, and converters
-- private-assets/ — local-only extracted copyrighted data; ignored by Git
-
-## Build status
-
-The first commit establishes documentation and a minimal MIDP packaging scaffold. A complete Java ME toolchain (MIDP 2.0 and CLDC 1.1 APIs) is required to build. The scaffold does not yet load the original assets or implement game rendering/gameplay.
+The repository currently contains documentation, a diagnostic MIDlet scaffold, and early inspection tooling. **It is not yet a playable port and has not yet produced a verified game JAR/JAD.** The diagnostic Canvas is temporary and must not be mistaken for the game implementation.
