@@ -2,20 +2,25 @@
 
 ## Objective
 
-Extend JL-Mod into a dual-runtime emulator while preserving its Java ME behavior. Add DoJa execution as an isolated subsystem. Android minimum target remains API 19.
+Extend the supplied JL-Mod Universal application into a dual-runtime emulator while preserving its existing Java ME behavior and Android requirements. Deliver one modified JL-Mod APK only.
+
+## Compatibility baseline
+
+Preserve the supplied JL-Mod Universal baseline: Android 4.0+ (API 14 minimum) and its existing supported ABIs (armeabi-v7a, arm64-v8a, x86 and x86_64). Do not raise minSdk or target SDK. Android 4.4/API 19 is a device test target, not the new minimum.
+
+## Fixed DoJa reference
+
+Use only the PocketDoJa API19 APK committed to this repository. Do not use public PocketDoJa source repositories or another release APK. Inspect its binary manifest, DEX, resources, native libraries and runtime behavior.
 
 ## High-level structure
 
-    Android application (JL-Mod base)
+    One Android application (JL-Mod baseline)
       |
-      +-- Existing JL-Mod shell
-      |     +-- Library / importer / settings
-      |     +-- MIDP / CLDC runtime (keep working)
-      |     +-- Existing Mascot Capsule support
-      |
+      +-- JL-Mod shell, library, settings and lifecycle
+      +-- Existing MIDP/CLDC runtime (preserved)
       +-- Runtime selection
             +-- Java ME package -> existing MIDP launch path
-            +-- DoJa JAM package -> DoJa host adapter
+            +-- DoJa JAM package -> embedded DoJa runtime
                                   +-- JAM parser
                                   +-- DoJa lifecycle/API
                                   +-- DoJa class loading / DEX bridge
@@ -23,55 +28,22 @@ Extend JL-Mod into a dual-runtime emulator while preserving its Java ME behavior
                                   +-- JAR/SP resource provider
                                   +-- DoJa input/audio/timer services
 
-## Module boundaries
+## Host adapter
 
-### Host adapter
+Provide lifecycle, storage, render surface, frame scheduling, key events, audio/vibration and diagnostics through a narrow adapter.
 
-A small interface isolates DoJa from JL-Mod internals:
-- attach/detach application lifecycle;
-- request/release render surface;
-- receive normalized key events;
-- open game resources safely;
-- schedule frames and timers;
-- route audio/vibration;
-- report logs and crashes.
+## Package resolver
 
-### Package resolver
+Resolve a selected JAM file, its declared application class, companion JAR and optional SP. Validate descriptors and paths. Support user-selected game directories.
 
-Given a selected JAM file, resolve its declared application class and companion JAR, plus supplemental SP when required. Validate file sizes, paths and descriptors. Keep each game's files in one selected directory unless the descriptor explicitly defines another arrangement.
+## DoJa runtime and graphics
 
-### DoJa runtime
+Reconstruct/adapt the runtime from the repository APK. Keep unrelated PocketDoJa Android UI out of JL-Mod. Reuse JL-Mod scheduling/threading patterns where safe, but do not substitute Mascot Capsule APIs for DoJa graphics. Keep GL state/context ownership explicit.
 
-Bring in the OpenDoJa-derived runtime from the exact PocketDoJa source revision. Avoid copying the entire PocketDoJa Android application if the runtime can be isolated. Keep Android UI/theme/library code out of the embedded module.
+## Input and storage
 
-### Graphics
-
-First try to reuse the DoJa renderer as-is behind a surface adapter. Do not assume JL-Mod's Mascot Capsule renderer is a substitute for DoJa Graphics3D; they expose different APIs and data models. Share an EGL/GLES context only if lifecycle and state ownership can be made safe. Otherwise use a separate context/surface for DoJa.
-
-### Input
-
-Translate Android key events into the DoJa key model while preserving JL-Mod's existing MIDP key behavior. Provide a configurable mapping for the Nokia 6300 4G physical navigation and keypad keys. Test key-down, key-up, repeat and softkey behavior.
-
-### Storage
-
-Use Android 4.4-compatible file access. Avoid relying on scoped storage or APIs introduced after API 19. Support user-selected game directories and resolve JAM/JAR/SP companions.
-
-## Compatibility checklist
-
-- Android manifest components, permissions, themes and authorities.
-- Gradle plugin, JDK, Java bytecode and desugaring.
-- DEX count, multidex setup and classloader assumptions.
-- Duplicate packages, resources, native libraries and licenses.
-- Activity lifecycle, orientation and back handling.
-- EGL/GLES version, context ownership and surface recreation.
-- File access, character encoding and path normalization.
-- Audio, vibration, timers and thread shutdown.
-- Physical keyboard mapping and focus behavior.
-
-## Performance and stability
-
-Keep the two runtime paths isolated. Avoid per-frame allocations in either engine. Track DoJa boot stages and frame timing separately. Record crashes with game identity, DoJa version, thread, exception and last resource loaded.
+Translate Android physical keypad events to DoJa events while preserving JL-Mod MIDP mappings. Keep file access compatible with the baseline Android versions.
 
 ## Integration rule
 
-Prefer the least invasive working adapter. Do not rewrite JL-Mod's MIDP engine, and do not rewrite OpenDoJa's DoJa APIs, unless testing proves a specific incompatibility. Keep upstream code/license notices intact.
+Prefer the least invasive working adapter. Do not rewrite JL-Mod's MIDP engine. Do not alter baseline SDK requirements or ABI coverage. Preserve applicable component notices.
