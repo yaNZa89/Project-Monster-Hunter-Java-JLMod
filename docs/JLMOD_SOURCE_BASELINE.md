@@ -55,3 +55,15 @@ The source tree was inspected at the pinned revision, not at today's moving `dev
 ### Consequence for DoJa
 
 Keep the DoJa runtime isolated behind a host adapter. Reuse host lifecycle, input source, storage/file-picker services and proven executor/cache patterns, but do not call DoJa Graphics3D through the Mascot Capsule or M3G APIs. DoJa rendering must retain its own API semantics and explicit EGL/GL ownership. The correct GL integration point can only be selected after tracing the complete `OpglGraphics` surface/context lifecycle and inspecting the PocketDoJa APK renderer.
+
+## Pinned source added to this project
+
+The upstream source has now been attached as a Git submodule at `upstream/JL-Mod`, pinned to `cfb9c209c9546afe32b61dafb67398f5e91f777a`. This keeps the source revision reproducible and avoids copying a moving branch into the project.
+
+When cloning locally, initialize it with:
+
+```sh
+git clone --recurse-submodules https://github.com/yaNZa89/Project-Monster-Hunter-Java-JLMod.git
+```
+
+This is upstream JL-Mod source, **not Jafar's private/remodified source**. It is the closest matching public baseline identified so far. The supplied Jafar APK remains the reference whose fork-specific differences must be audited before finalizing the build.
