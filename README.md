@@ -29,7 +29,7 @@ A single modified JL-Mod APK that retains the existing Java ME emulator and adds
 
 Follow JL-Mod-style execution patterns: controlled GL/render-thread ownership, efficient frame scheduling, bounded background work, asynchronous DEX/resource loading, reusable buffers, resource/texture caching, and minimal allocation in frame-critical paths. Preserve DoJa rendering semantics.
 
-See [Port Plan](docs/PORT_PLAN.md), [Performance Integration](docs/PERFORMANCE_INTEGRATION.md), and [Architecture](docs/REWRITE_ARCHITECTURE.md).
+See [JL-Mod Source Baseline Audit](docs/JLMOD_SOURCE_BASELINE.md), [Port Plan](docs/PORT_PLAN.md), [Performance Integration](docs/PERFORMANCE_INTEGRATION.md), and [Architecture](docs/REWRITE_ARCHITECTURE.md).
 
 ## Current status
 
