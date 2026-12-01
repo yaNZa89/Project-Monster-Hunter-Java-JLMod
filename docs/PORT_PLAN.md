@@ -2,55 +2,60 @@
 
 ## Product definition
 
-Build exactly one modified JL-Mod APK for Android 4.4 / API 19. JL-Mod remains the app shell and Java ME runtime. Add DoJa i-appli support inside that same app. The PocketDoJa APK stored in this repository is an internal binary reference only, not a separate product or runtime dependency at install time.
+Build exactly one modified JL-Mod APK. JL-Mod remains the application shell and Java ME runtime; DoJa i-appli support is embedded in that same app.
 
-## Core strategy
+## Non-negotiable compatibility requirements
 
-Adapt DoJa execution to JL-Mod's performance architecture: controlled render-thread ownership, efficient frame scheduling, bounded background work, resource caching, reusable buffers, and low-allocation hot paths. Preserve DoJa API behavior and keep the existing MIDP path intact.
+- Preserve the supplied JL-Mod Universal APK's Android requirements. Its minimum is Android 4.0+ (API 14); do not raise minSdk or target SDK as a shortcut.
+- Preserve the Universal ABI coverage: armeabi-v7a, arm64-v8a, x86 and x86_64, to the extent present in the supplied baseline.
+- Android 4.4 / API 19 is a test target, not the new minimum Android version.
+- Keep existing JL-Mod Java ME behavior and settings compatible.
 
-## Phase 1 — audit the exact binaries and host source
+## Fixed binary inputs
 
-- Inspect the two APKs stored in this repository.
-- Use the JL-Mod source version that most closely matches the supplied v0.87.1 Remod Jafar APK; identify fork-specific differences before replacing the baseline.
-- Reverse-engineer the exact PocketDoJa API 19 APK stored in this repository. Do not use public PocketDoJa source repositories.
-- Inventory manifest, DEX, native libraries, renderer, loader, dependencies, package IDs and resource conflicts.
+Use the JL-Mod v0.87.1-250213 Universal Remod Jafar APK and the PocketDoJa API19 debug APK stored in this repository. The PocketDoJa APK is the sole DoJa implementation reference. Do not use a public PocketDoJa source checkout or another release APK.
+
+## Phase 1 — audit exact binaries and source baseline
+
+- Inspect both APKs' package metadata, binary manifest, SDK declarations, activities, permissions, DEX files, native libraries and ABIs.
+- Match the JL-Mod source baseline as closely as possible to the supplied Remod Jafar APK, including fork-specific changes.
+- Reverse-engineer the repository PocketDoJa APK's DoJa classes, loader/DEX conversion, renderer, resources and Android dependencies.
 
 ## Phase 2 — integration boundary
 
 - JL-Mod owns the single application, launcher/library, lifecycle, settings and MIDP runtime.
 - DoJa is an embedded runtime selected by JAM package type.
-- Reuse JL-Mod host services through narrow adapters; do not launch or depend on a separate PocketDoJa app.
-- Keep DoJa rendering semantics intact; use JL-Mod's render scheduling/threading patterns where compatible.
+- Do not launch or depend on a separate PocketDoJa app.
+- Reuse JL-Mod host services through narrow adapters. Preserve DoJa graphics semantics; use JL-Mod's scheduling and threading patterns where compatible.
 
 ## Phase 3 — performance-oriented runtime adaptation
 
 - Put GL work on one controlled render thread/context.
-- Integrate DoJa frames with the host scheduler where safe; avoid duplicate busy render loops.
+- Integrate DoJa frames with host scheduling where safe; avoid duplicate busy render loops.
 - Move archive scanning, DEX conversion and asset decoding off the UI and frame threads.
 - Use bounded executors, cancellation, reusable buffers and per-game caches.
-- Remove repeated decompression, allocation, texture uploads and redundant GL state changes in hot paths.
+- Reduce repeated decompression, allocation, texture uploads and redundant GL state changes in hot paths.
 - Profile game update, CPU render submission, GPU wait/swap, asset loading, heap and thread stalls separately.
-- Keep timing monotonic and avoid frame catch-up spirals after long stalls.
-- Do not sacrifice DoJa rendering correctness to force use of JL-Mod's Mascot Capsule renderer.
+- Keep DoJa timing and rendering behavior correct; do not force Mascot Capsule rendering onto DoJa.
 
-## Phase 4 — one application and dual runtime
+## Phase 4 — one app, dual runtime
 
-- Keep the JL-Mod package/application as the only installable APK.
+- Keep JL-Mod's existing package/application and only one installable APK.
 - Add JAM import and companion JAR/SP discovery.
 - Route Java ME packages to the original MIDP runtime.
 - Route DoJa packages to the embedded DoJa runtime.
 - Preserve physical keypad/navigation mapping on Nokia 6300 4G.
-- Preserve API 19 compatibility and existing Java ME behavior.
+- Preserve the baseline Android minimum and Universal ABI coverage. Test explicitly on Android 4.4/API 19.
 
 ## Phase 5 — validation
 
-- Verify install/launch on Android 4.4.
-- Run at least one ordinary Java ME title to catch regressions.
+- Verify installation on Android 4.0+ compatibility environments, including Android 4.4/API 19.
+- Run an ordinary Java ME title to catch regressions.
 - Run a simple DoJa title, then Monster Hunter using mhi_9_ID.jam, mhi_9_ID.jar and mhi_9_ID.sp.
-- Compare performance against the repository's PocketDoJa reference APK on the same hardware.
-- Record FPS/frame-time percentiles, render/update breakdown, memory, load time and stalls.
-- Do not call the build complete until the single APK is installable and both runtimes work.
+- Compare performance against the repository PocketDoJa APK on the same hardware.
+- Record frame-time percentiles, render/update breakdown, memory, loading time and stalls.
+- Do not call the build complete until one JL-Mod-based APK is installable and both runtimes work.
 
 ## Current state
 
-The repository currently contains reference APKs and earlier porting scaffolding, but not the JL-Mod Android source project or an integrated DoJa implementation. No modified single APK has been built yet. The next concrete step is to establish the JL-Mod source baseline matching the supplied APK and inspect the PocketDoJa APK binary directly.
+The repository contains reference APKs and test assets, but no integrated DoJa implementation or modified single APK has been built. The next concrete step is to establish the source baseline matching the supplied JL-Mod Remod Jafar APK and inspect the PocketDoJa APK binary directly.
