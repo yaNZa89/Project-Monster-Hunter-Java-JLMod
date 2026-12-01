@@ -33,8 +33,8 @@ jobs:
           set -euo pipefail
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           export PATH="$ANDROID_HOME/cmdline-tools/16.0/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          sdkmanager --licenses </dev/null || true
-          yes | sdkmanager --licenses >/dev/null
+          yes | sdkmanager --licenses || true
+          sdkmanager --licenses </dev/null
           sdkmanager --install "build-tools;35.0.0"
           sudo apt-get update
           sudo apt-get install -y jadx
