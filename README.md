@@ -1,36 +1,46 @@
 # JL-Mod + DoJa Runtime
 
-A single modified JL-Mod APK that retains the existing Java ME emulator and adds an integrated DoJa i-appli runtime.
+A single modified JL-Mod Universal APK with an integrated DoJa runtime. The current development phase is emulator-first: implement the DoJa platform inside JL-Mod independently of any particular game package.
 
 ## Project rules
 
 - JL-Mod remains the only application and the only deliverable APK.
-- Preserve the supplied JL-Mod Universal build's Android requirements and ABI coverage. Do not raise minSdk, target SDK, or narrow supported ABIs as an integration shortcut.
-- The supplied JL-Mod build targets Android 4.0+ (API 14 minimum); Android 4.4 / API 19 is one of the physical test environments, not the new minimum requirement.
+- Preserve the supplied JL-Mod Universal build's Android requirements and ABI coverage. Do not raise minSdk, target SDK, or narrow supported ABIs.
 - Preserve the existing Java ME runtime and its behavior.
-- Add DoJa execution for JAM + companion JAR + optional SP packages.
-- Use only the PocketDoJa API 19 APK stored in this repository as the DoJa binary reference. Do not depend on public PocketDoJa source repositories or another PocketDoJa release.
-- Adapt DoJa runtime execution to JL-Mod's performance architecture without replacing DoJa graphics semantics with Mascot Capsule APIs.
+- Use the supplied JL-Mod Remod Jafar APK as the behavioral/reference baseline and the pinned JL-Mod source as the editable foundation.
+- Use the PocketDoJa API19 APK stored in this repository as a binary reference for DoJa runtime behavior. Do not depend on public PocketDoJa source repositories or another PocketDoJa release.
+- Do not use any individual game package as an implementation prerequisite. Game files are deferred until the emulator runtime is ready for compatibility testing.
+- Adapt DoJa execution to JL-Mod's lifecycle, event, rendering, audio, storage and performance architecture.
 
 ## Reference inputs
 
 - JL-Mod v0.87.1-250213 Universal Remod Jafar APK.
-- PocketDoJa legacy v1.3.0a API19 debug APK.
-- Monster Hunter test package: mhi_9_ID.jam, mhi_9_ID.jar, mhi_9_ID.sp.
+- Pinned JL-Mod source revision.
+- PocketDoJa legacy v1.3.0a API19 debug APK (binary reference only).
 
 ## Architecture
 
 - JL-Mod shell: the only application lifecycle, library, settings, file selection and launch entry point.
-- MIDP runtime: existing JL-Mod implementation, preserved.
-- DoJa runtime: implementation inspected and adapted from the repository's PocketDoJa API19 APK, embedded behind a runtime adapter.
-- Runtime selection: MIDP packages use the existing JL-Mod path; JAM packages use the DoJa path.
+- Existing MIDP runtime: preserved.
+- DoJa runtime: a new emulator subsystem integrated into the same process and host services.
+- Runtime selection: existing MIDP packages retain their current path; DoJa support is added as a platform capability, not as a game-specific patch.
+
+## Development order
+
+1. Audit JL-Mod source and exact reference APK behavior.
+2. Map the DoJa runtime architecture and API surface from the supplied PocketDoJa APK.
+3. Implement a game-independent DoJa application lifecycle and class/runtime bridge.
+4. Integrate common host services: event queue, input, audio, vibration, storage, timers and diagnostics.
+5. Integrate DoJa 2D and 3D graphics with JL-Mod's rendering infrastructure.
+6. Add generic JAM/JAR/SP package support after the runtime foundation is in place.
+7. Validate with multiple independent DoJa titles only after the emulator milestone is ready.
 
 ## Performance direction
 
-Follow JL-Mod-style execution patterns: controlled GL/render-thread ownership, efficient frame scheduling, bounded background work, asynchronous DEX/resource loading, reusable buffers, resource/texture caching, and minimal allocation in frame-critical paths. Preserve DoJa rendering semantics.
+Follow JL-Mod-style execution patterns: controlled GL/render-thread ownership, efficient frame scheduling, bounded background work, reusable buffers, resource/texture caching, and minimal allocation in frame-critical paths. Preserve DoJa API behavior while reusing host backends where semantics match.
 
 See [JL-Mod Source Baseline Audit](docs/JLMOD_SOURCE_BASELINE.md), [Port Plan](docs/PORT_PLAN.md), [DoJa API Translation Strategy](docs/DOJA_API_TRANSLATION.md), [Performance Integration](docs/PERFORMANCE_INTEGRATION.md), and [Architecture](docs/REWRITE_ARCHITECTURE.md).
 
 ## Current status
 
-The repository pins the closest matching public JL-Mod source revision (2025-02-13), includes manual workflows for auditing both reference APK binaries and the exact Monster Hunter DoJa package, and documents the DoJa-to-JL-Mod compatibility strategy. The Jafar-specific source delta and PocketDoJa binary internals still need extraction/audit. No DoJa integration or modified APK has been built yet; no performance improvement or device test is claimed.
+The pinned JL-Mod source and reference APKs are available. Emulator-first architecture and audit tooling are documented. No DoJa runtime has yet been integrated and no modified APK has been built or device-tested.
