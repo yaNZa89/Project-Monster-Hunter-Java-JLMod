@@ -2,15 +2,6 @@ name: Test embedded DoJa runtime on Android API 19
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/test-doja-api19.yml"
-      - "integration/**"
-      - "tools/apply_doja_overlay.sh"
-      - "tools/patch_doja_installer.py"
-      - "tools/patch_microactivity.py"
-      - "PocketDoJa-legacy-v1.3.0a-api19-debug.apk"
 
 permissions:
   contents: read
