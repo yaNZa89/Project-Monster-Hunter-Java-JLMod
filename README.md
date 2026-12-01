@@ -39,8 +39,8 @@ A single modified JL-Mod Universal APK with an integrated DoJa runtime. The curr
 
 Follow JL-Mod-style execution patterns: controlled GL/render-thread ownership, efficient frame scheduling, bounded background work, reusable buffers, resource/texture caching, and minimal allocation in frame-critical paths. Preserve DoJa API behavior while reusing host backends where semantics match.
 
-See [JL-Mod Source Baseline Audit](docs/JLMOD_SOURCE_BASELINE.md), [JL-Mod Runtime Audit](docs/JLMOD_RUNTIME_AUDIT.md), [Port Plan](docs/PORT_PLAN.md), [DoJa API Translation Strategy](docs/DOJA_API_TRANSLATION.md), [Performance Integration](docs/PERFORMANCE_INTEGRATION.md), and [Architecture](docs/REWRITE_ARCHITECTURE.md).
+See [Supplied Reference APK Binary Audit](docs/REFERENCE_APK_BINARY_AUDIT.md), [JL-Mod Source Baseline Audit](docs/JLMOD_SOURCE_BASELINE.md), [JL-Mod Runtime Audit](docs/JLMOD_RUNTIME_AUDIT.md), [Port Plan](docs/PORT_PLAN.md), [DoJa API Translation Strategy](docs/DOJA_API_TRANSLATION.md), [Performance Integration](docs/PERFORMANCE_INTEGRATION.md), and [Architecture](docs/REWRITE_ARCHITECTURE.md).
 
 ## Current status
 
-The pinned JL-Mod source and reference APKs are available. Emulator-first architecture and audit tooling are documented. No DoJa runtime has yet been integrated and no modified APK has been built or device-tested.
+The pinned JL-Mod source and both supplied reference APKs have been audited at manifest, native-library, DEX-count and class-inventory level. The PocketDoJa class inventory identifies its JAM loader, host/session, input, scratchpad, audio and 3D subsystems. No DoJa runtime has yet been integrated and no modified APK has been built or device-tested.
