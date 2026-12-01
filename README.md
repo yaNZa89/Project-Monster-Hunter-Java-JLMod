@@ -6,7 +6,7 @@ This repository now targets a single JL-Mod-based Android application with an in
 
 Keep JL-Mod as the Java ME emulator and application shell, then integrate the DoJa runtime used by PocketDoJa so the same app can launch both Java ME applications through JL-Mod's existing MIDP/CLDC runtime and DoJa i-appli games through an embedded OpenDoJa-derived runtime.
 
-Primary Android target: Android 4.4 / API 19, including testing on Nokia 6300 4G. The supplied JL-Mod APK is the baseline reference; the supplied PocketDoJa API 19 APK is the DoJa implementation/reference to inspect. APKs are reference binaries, not source code and not proof that their internals can simply be merged.
+Primary Android target: Android 4.4 / API 19, including testing on Nokia 6300 4G. The supplied JL-Mod APK is the baseline reference; the PocketDoJa API 19 APK stored in this repository is the sole DoJa implementation/reference to inspect. Do not use or depend on any public PocketDoJa source repository.
 
 ## Repository reference binaries
 
@@ -19,7 +19,7 @@ Primary Android target: Android 4.4 / API 19, including testing on Nokia 6300 4G
 Do not merge APK files by ZIP extraction, copy activities blindly, or rename packages. Work from source code and integrate runtime components:
 
 1. Audit JL-Mod source, build configuration, Android minimum SDK, Java/Gradle versions, activity lifecycle, storage access, input and rendering ownership.
-2. Audit the exact PocketDoJa API 19 APK and its corresponding source revision. Identify OpenDoJa runtime modules, DEX conversion utilities, GLES renderer, resource loading and Android-specific dependencies.
+2. Reverse-engineer the exact PocketDoJa API 19 APK stored in this repository. Identify its DoJa runtime classes, DEX conversion utilities, GLES renderer, resource loading and Android-specific dependencies directly from the APK.
 3. Choose the smallest integration seam: keep JL-Mod's launcher/library and MIDP engine intact; add a DoJa package detector/launcher and a separately isolated DoJa runtime module.
 4. Reconcile dependencies, manifest declarations, resources, native libraries, Android support APIs and package conflicts.
 5. Preserve Android API 19 compatibility. Replace APIs newer than 19 only where needed; do not raise minSdk to make integration easier.
@@ -54,5 +54,4 @@ The repository contains the two APK reference binaries, Monster Hunter test file
 ## Upstream projects
 
 - JL-Mod: https://github.com/woesss/JL-Mod
-- PocketDoJa source organization: https://github.com/shibesan-dev/Pocket_DoJa
 - OpenDoJa: https://github.com/GrenderG/openDoJa
