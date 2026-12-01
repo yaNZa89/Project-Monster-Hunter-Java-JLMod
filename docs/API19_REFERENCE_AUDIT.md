@@ -1,38 +1,37 @@
-# Reference APK and upstream source audit
+# Repository APK binary audit
 
-## Files present in this repository
+## Fixed reference inputs
+
+Use only these two APKs already stored in this repository:
 
 - JL-Mod reference APK: 7,784,400 bytes.
 - PocketDoJa API 19 debug APK: 9,190,454 bytes.
 
-The PocketDoJa binary is the user's replacement and must be treated as the exact compatibility reference for this integration. Its package metadata, manifest, DEX contents, native libraries and runtime behavior still need to be inspected before implementation.
+The PocketDoJa APK in this repository is the sole source of truth for the DoJa implementation. Do not use a public PocketDoJa source checkout, a different release APK, or assumptions about another build.
 
-## Public upstream Pocket DoJa
+## Required PocketDoJa APK inspection
 
-Repository: https://github.com/shibesan-dev/Pocket_DoJa
-
-The public upstream project identifies itself as an Android emulator based on OpenDoJa. Its documented source layout separates:
-- app: Android application/UI and integration.
-- opendoja: OpenDoJa host/runtime implementation.
-- dexlib: DEX utilities.
-- configs and public resources.
-
-The upstream README currently documents compileSdk 34, minSdk 24 and JDK 17. This is not compatible with the project's API 19 target as-is. The user's replacement APK is labelled API 19, so it may be a legacy build, fork, or specially modified build. Do not assume current upstream main is the exact source for that APK.
-
-## Required binary audit
-
-Before copying source or changing Gradle configuration, inspect both APKs and record:
-- applicationId/package name and version;
-- minSdkVersion and targetSdkVersion;
-- manifest activities, services, providers, permissions and themes;
-- DEX files, class/package inventory and multidex setup;
+Inspect the actual APK archive and record:
+- application package name and version;
+- minSdkVersion and targetSdkVersion from the binary manifest;
+- activities, services, providers, permissions and themes;
+- DEX files, package/class inventory and multidex setup;
 - native libraries and supported ABIs;
-- bundled JAR/AAR dependencies and resource collisions;
-- Java class-file/DEX conversion path;
-- OpenGL ES requirements and renderer lifecycle.
+- bundled JAR/AAR assets and embedded runtime resources;
+- DoJa API implementation and application lifecycle;
+- DEX conversion/loading path, if present;
+- GLES renderer, surface/context lifecycle and rendering dependencies;
+- file import flow and JAM/JAR/SP resolution;
+- Android framework calls that may exceed API 19.
 
-Then identify the source commit that produced the API 19 PocketDoJa APK. If exact source cannot be identified, use the public source as a reference and validate each difference against the APK. Do not blindly copy the public app module into JL-Mod.
+Perform the same metadata inventory on the JL-Mod APK. Compare the two binaries to identify collisions and the smallest integration boundary.
 
-## Licensing
+## Integration method
 
-Pocket DoJa declares GPL-3.0. OpenDoJa and third-party components have their own notices/terms. Any source integration must retain copyright and license notices and comply with the applicable license obligations. JL-Mod is Apache-2.0; combining components requires preserving both sets of obligations and checking compatibility before distribution.
+The APK is a binary reference, not a source tree. Do not merge the APKs by copying ZIP entries blindly. Extract and inspect classes/resources/manifest/native libraries, then integrate the minimum required implementation into the JL-Mod source base. Reconstruct or adapt source only where needed, and retain original notices.
+
+Do not claim a successful integration until a reproducible JL-Mod-based APK builds and runs on Android 4.4/API 19.
+
+## Scope restriction
+
+This project deliberately does not depend on public PocketDoJa source repositories or their current build requirements. All DoJa-specific investigation must be grounded in the exact PocketDoJa APK committed to this repository.
