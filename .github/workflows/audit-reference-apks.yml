@@ -27,7 +27,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK build tools and JADX
+      - name: Install Android SDK build tools
         shell: bash
         run: |
           set -euo pipefail
@@ -36,11 +36,6 @@ jobs:
           yes | sdkmanager --licenses || true
           sdkmanager --licenses </dev/null
           sdkmanager --install "build-tools;35.0.0"
-          JADX_VERSION="1.5.7"
-          curl -fsSL "https://github.com/skylot/jadx/releases/download/v${JADX_VERSION}/jadx-${JADX_VERSION}.zip" -o /tmp/jadx.zip
-          sudo unzip -q /tmp/jadx.zip -d /opt
-          echo "/opt/jadx-${JADX_VERSION}/bin" >> "$GITHUB_PATH"
-
       - name: Inspect reference APKs
         shell: bash
         run: |
