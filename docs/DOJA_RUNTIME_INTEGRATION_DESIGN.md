@@ -84,6 +84,15 @@ This is not equivalent to Mascot Capsule v3 or JSR-184 M3G. JL-Mod's Mascot/M3G 
 
 PocketDoJa is built with minSdk 19 and uses desugared `j$.*` APIs, including `j$.nio.file`. JL-Mod's supplied APK supports minSdk 14. Do not transplant `j$.*` code or raise minSdk as a shortcut. Use `java.io`/existing JL-Mod storage and compatibility utilities where possible, and isolate any newer Android APIs behind SDK-gated adapters.
 
+## Runtime reuse decision still pending
+
+The binary audit shows that PocketDoJa is not just a small API shim: it contains 4,339 classes and a complete DoJa host/runtime. There are two materially different ways to proceed:
+
+- **Internal DEX bridge (fastest route):** package the supplied PocketDoJa DEX files as internal runtime payloads inside the single JL-Mod APK, load them with an isolated `DexClassLoader`, and replace PocketDoJa's Android Activity/shell with JL-Mod's `MicroActivity`, app list, input mapping and display host. The DoJa API surface remains intact. JL-Mod's own dx/ASM pipeline can pre-convert the game JAR during import. This is not a second APK, but it does reuse PocketDoJa's runtime implementation and its current 3D renderer.
+- **Strict JL-Mod source port (larger route):** reimplement/port the DoJa API and host classes into JL-Mod source, then map DoJa 2D/3D operations to JL-Mod's Canvas/GL/M3G/Mascot backends. This avoids embedding PocketDoJa DEX and is closer to using JL-Mod's renderer end-to-end, but it is substantially more work and requires broad API validation.
+
+The internal DEX bridge is the shortest path to broad DoJa API coverage. It must not be adopted without explicit approval because it changes the role of the supplied PocketDoJa APK from binary reference to an internal runtime payload. PocketDoJa declares minSdk 19; the JL-Mod APK can remain minSdk 14, but DoJa-mode execution below API 19 would need a separate compatibility pass and cannot be claimed yet.
+
 ## Implementation sequence
 
 1. Add a generic JAM metadata resolver and import record; verify JAM/JAR/SP association without loading any game.
