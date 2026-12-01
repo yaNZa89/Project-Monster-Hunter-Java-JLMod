@@ -508,20 +508,15 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
 
         int androidCode = event.getKeyCode();
         int dojaCode = dojaKeyCode(androidCode);
-        boolean softLeft = androidCode == KeyEvent.KEYCODE_SOFT_LEFT
-                || androidCode == KeyEvent.KEYCODE_F1;
-        boolean softRight = androidCode == KeyEvent.KEYCODE_SOFT_RIGHT
-                || androidCode == KeyEvent.KEYCODE_F2;
-        if (dojaCode < 0 && !softLeft && !softRight) {
+        int softKey = dojaSoftKeyIndex(androidCode);
+        if (dojaCode < 0 && softKey < 0) {
             return false;
         }
 
         try {
             boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
-            if (softLeft) {
-                invokeController(controller, down ? "pressSoft" : "releaseSoft", 0);
-            } else if (softRight) {
-                invokeController(controller, down ? "pressSoft" : "releaseSoft", 1);
+            if (softKey >= 0) {
+                invokeController(controller, down ? "pressSoft" : "releaseSoft", softKey);
             } else {
                 invokeController(controller, down ? "pressDojaKey" : "releaseDojaKey",
                         dojaCode);
@@ -533,7 +528,17 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
         }
     }
 
-    private static int dojaKeyCode(int androidCode) {
+    static int dojaSoftKeyIndex(int androidCode) {
+        if (androidCode == KeyEvent.KEYCODE_SOFT_LEFT || androidCode == KeyEvent.KEYCODE_F1) {
+            return 0;
+        }
+        if (androidCode == KeyEvent.KEYCODE_SOFT_RIGHT || androidCode == KeyEvent.KEYCODE_F2) {
+            return 1;
+        }
+        return -1;
+    }
+
+    static int dojaKeyCode(int androidCode) {
         switch (androidCode) {
             case KeyEvent.KEYCODE_0: return 0;
             case KeyEvent.KEYCODE_1: return 1;
