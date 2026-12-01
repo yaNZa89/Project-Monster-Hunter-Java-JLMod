@@ -1,77 +1,75 @@
-# Single-APK JL-Mod + DoJa integration plan
+# Emulator-first JL-Mod + DoJa integration plan
 
 ## Product definition
 
-Build exactly one modified JL-Mod APK. JL-Mod remains the application shell, scheduler, rendering host and Java ME runtime. DoJa games should be launched and managed like ordinary Java games from the user's perspective; DoJa-specific complexity is absorbed by an internal compatibility/translation layer.
+Build exactly one modified JL-Mod Universal APK. JL-Mod remains the application shell, scheduler, rendering host and existing Java ME runtime. Add DoJa as a general platform runtime inside JL-Mod. Do not make implementation dependent on a specific game or its assets.
 
 ## Non-negotiable compatibility requirements
 
-- Preserve the supplied JL-Mod Universal APK's Android requirements. Its minimum is Android 4.0+ (API 14); do not raise minSdk or target SDK as a shortcut.
-- Preserve Universal ABI coverage: armeabi-v7a, arm64-v8a, x86 and x86_64, to the extent present in the supplied baseline.
-- Android 4.4 / API 19 is a test target, not the new minimum Android version.
+- Preserve the supplied JL-Mod Universal APK's Android requirements and ABI coverage.
+- Do not change minSdk, target SDK, package identity or supported ABIs as an integration shortcut.
 - Keep existing JL-Mod Java ME behavior and settings compatible.
+- Deliver one APK, not a separate PocketDoJa application.
 
-## Fixed binary inputs
+## Fixed binary references
 
-Use the JL-Mod v0.87.1-250213 Universal Remod Jafar APK and the PocketDoJa API19 debug APK stored in this repository. The PocketDoJa APK is the sole DoJa implementation reference. Do not use a public PocketDoJa source checkout or another release APK.
+- JL-Mod v0.87.1-250213 Universal Remod Jafar APK: behavioral baseline.
+- Pinned JL-Mod source revision: editable source foundation, subject to auditing differences from Jafar's fork.
+- PocketDoJa API19 debug APK in this repository: binary reference for DoJa runtime behavior.
+- No public PocketDoJa source checkout or other PocketDoJa release is part of this project.
 
-## Core engineering principle: hide DoJa complexity behind JL-Mod
+## Current scope: emulator only
 
-Do not merely embed PocketDoJa as a second Android app or expose its separate launcher/runtime workflow. Do not rewrite the game's gameplay or assets.
+Game-specific work is explicitly deferred. Do not inspect, disassemble, convert, patch or optimize Monster Hunter or any other game package during this phase. Do not use game bytecode/API references to decide the initial emulator architecture. First build the general DoJa runtime and its host integration.
 
-Create a DoJa compatibility layer whose public-facing game APIs preserve the class names, signatures, constants and behavioral contracts expected by DoJa bytecode, while its implementations delegate to JL-Mod-hosted services wherever semantics permit. Internally, normalize lifecycle, scheduling, input, audio, vibration, storage, timers, resource management and diagnostics to common JL-Mod services. A DoJa API facade may remain visible to game bytecode; the underlying implementation should use the host's ordinary execution and performance architecture.
+## Core engineering principle
 
-This is API/runtime adaptation, not a blind renaming of DoJa APIs to MIDP. Where DoJa and MIDP semantics differ, preserve DoJa behavior in the adapter rather than silently substituting a non-equivalent MIDP method.
+DoJa-specific complexity is hidden behind a JL-Mod-native compatibility/runtime layer. The game-facing DoJa class names, signatures, constants and behavioral contracts remain available. Internally, lifecycle, scheduling, input, audio, vibration, storage, timers, diagnostics and rendering are routed through common JL-Mod services wherever semantics match. Do not blindly rename DoJa APIs to MIDP APIs; implement DoJa-specific behavior where necessary.
 
-## Phase 1 — audit exact binaries and source baseline
+## Phase 1 — audit the emulator references
 
-- Inspect both APKs' package metadata, binary manifest, SDK declarations, activities, permissions, DEX files, native libraries and ABIs.
-- Match the JL-Mod source baseline as closely as possible to the supplied Remod Jafar APK, including fork-specific changes.
-- Reverse-engineer the repository PocketDoJa APK's DoJa classes, loader/DEX conversion, renderer, resources and Android dependencies.
-- Build a DoJa API inventory from the actual Monster Hunter JAR and the reference APK; classify each API as directly reusable, adaptable, requiring a dedicated implementation, or unsupported.
+- Inspect the exact JL-Mod source tree, build variants, app lifecycle, launcher, game session, event queue, key mapping, render surface, GL/EGL ownership, audio, storage and settings.
+- Compare the source baseline with the supplied Remod Jafar APK to identify fork-specific behavior that must be preserved.
+- Inspect the PocketDoJa APK's manifest, DEX inventory, runtime components, class loader, bytecode/DEX conversion, renderer, resource handling, native libraries and Android framework dependencies.
+- Produce a subsystem map of DoJa runtime independent of any game.
 
-## Phase 2 — one host execution model
+## Phase 2 — define the host runtime contract
 
-- JL-Mod owns the single application, launcher/library, lifecycle, settings, render surface, frame scheduler, event dispatch and Java ME runtime.
-- A JAM package is recognized by the normal JL-Mod import/launch flow and resolved to its companion JAR and optional SP.
-- The DoJa compatibility layer creates a game session inside the JL-Mod process and routes it through host lifecycle and services.
-- Existing MIDP packages continue through the original MIDP path without behavior changes.
-- Keep DoJa class loading and any required bytecode/DEX transformation isolated, deterministic and cached; never perform conversion on the UI or frame thread.
+- JL-Mod owns the one application process, launcher, lifecycle, settings, render surface, event dispatch and Java ME runtime.
+- Add a platform/runtime selector and DoJa game-session abstraction without changing the existing MIDP path.
+- Define lifecycle, thread ownership, render scheduling, input, audio, storage, timer and cleanup contracts.
+- Keep DoJa runtime implementation behind internal interfaces so it can reuse JL-Mod host services without leaking DoJa assumptions into MIDP code.
 
-## Phase 3 — API normalization
+## Phase 3 — implement the general DoJa runtime
 
-- Preserve DoJa-facing API contracts required by game bytecode, including lifecycle, application parameters, graphics, image/sprite handling, sound, timers, input, storage and ScratchPad-like persistence.
-- Map equivalent functions to common JL-Mod services; implement semantic differences explicitly in DoJa adapters.
-- Do not assume DoJa is just MIDP with different package names.
-- Preserve the DoJa graphics model and rendering results. Route drawing commands through a JL-Mod-managed renderer/backend, with a dedicated DoJa Graphics3D implementation where needed. Do not replace DoJa Graphics3D with Mascot Capsule APIs merely because JL-Mod supports Mascot Capsule.
-- Convert JAM/JAR/SP handling into a single game-install/session abstraction so users do not manage separate DoJa tools.
+- Add DoJa application lifecycle and execution context.
+- Implement required DoJa API facades and runtime services from the reference APK.
+- Add class loading and any bytecode/DEX bridge as a reusable platform component, not a per-game patch.
+- Implement generic JAM/JAR/SP package handling only after the runtime foundation and package contract are defined.
+- Keep all conversion, verification and archive preparation off UI and frame threads.
 
-## Phase 4 — performance-oriented execution
+## Phase 4 — graphics and performance integration
 
 - Use one controlled GL context/render-thread ownership model.
-- Integrate DoJa frame execution with host scheduling where safe; avoid duplicate busy render loops.
-- Move archive scanning, DEX conversion, class verification and asset decoding off UI and frame threads.
-- Use bounded executors, cancellation, reusable buffers and per-game caches.
-- Reduce repeated decompression, allocation, texture uploads, archive lookups and redundant GL state changes in hot paths.
-- Keep audio, vibration, timers and game callbacks correctly scheduled independently of rendering.
-- Profile game update, CPU render submission, GPU wait/swap, asset loading, heap and thread stalls separately.
+- Integrate DoJa frame execution with JL-Mod scheduling; avoid duplicate busy render loops.
+- Reuse JL-Mod's renderer/backend where semantics match, with explicit DoJa-facing adapters.
+- Preserve DoJa 2D/3D API behavior and lifecycle.
+- Use bounded workers, cancellation, reusable buffers, bounded caches and deterministic resource cleanup.
+- Keep audio, timers and callbacks correctly scheduled independently of rendering.
 
-## Phase 5 — controls and compatibility
+## Phase 5 — general input and device services
 
-- Preserve physical keypad/navigation mapping on Nokia 6300 4G, including key-down/key-up order and repeat behavior.
-- Preserve JL-Mod's existing virtual controls and configuration behavior.
-- Preserve the baseline Android minimum and Universal ABI coverage. API19 is an explicit test target, not the app minimum.
-- Support user-selected folders containing the JAM and its related JAR/SP files.
+- Route physical and virtual key events through JL-Mod's key/event architecture while preserving DoJa codes and down/up/repeat semantics.
+- Reuse host audio, vibration, storage and settings services where equivalent.
+- Preserve universal device architecture and original Android support requirements.
 
-## Phase 6 — validation
+## Phase 6 — emulator validation before game testing
 
-- Verify installation on Android 4.0+ compatibility environments, including Android 4.4/API 19.
-- Run ordinary Java ME titles to detect regressions.
-- Run a simple DoJa title, then Monster Hunter using mhi_9_ID.jam, mhi_9_ID.jar and mhi_9_ID.sp.
-- Compare the same DoJa workload against the repository PocketDoJa APK on the same device.
-- Record frame-time percentiles, update/render breakdown, memory, loading time, class-loading/DEX conversion time and stalls.
-- Do not call the build complete until one JL-Mod-based APK is installable and both MIDP and DoJa paths work.
+- Build the modified JL-Mod APK with the original build variants and ABI coverage.
+- Verify ordinary MIDP titles still work.
+- Verify DoJa runtime startup, lifecycle, rendering surface, input dispatch, audio service, storage, pause/resume and exit using runtime-level test fixtures.
+- Only after these emulator-level gates pass, begin testing independent DoJa game packages. Monster Hunter is deferred and is not an implementation prerequisite.
 
 ## Current state
 
-The repository contains reference APKs and test assets, but no integrated DoJa compatibility layer or modified single APK has been built. The next concrete step is binary audit of the two supplied APKs and an API inventory from the Monster Hunter JAR, followed by implementation of the host adapters.
+The repository has a pinned JL-Mod source baseline, two reference APKs and architecture/audit documentation. No DoJa runtime implementation or modified APK has been completed. The immediate next work is emulator/source audit and runtime subsystem extraction, not game-file analysis.
