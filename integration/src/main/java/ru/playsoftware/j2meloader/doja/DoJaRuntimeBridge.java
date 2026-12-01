@@ -175,7 +175,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
                     .booleanValue()) {
                 throw new IllegalStateException("DoJa software perspective view transition failed");
             }
-            if (((Boolean) parallelView.invoke(renderer, 240, 320)).booleanValue()) {
+            if (!((Boolean) parallelView.invoke(renderer, 240, 320)).booleanValue()) {
                 throw new IllegalStateException("DoJa software parallel view transition failed");
             }
             rendererClass.getMethod("setClipRectFor3D",
