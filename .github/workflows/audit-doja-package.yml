@@ -1,0 +1,34 @@
+name: Audit Monster Hunter DoJa package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-doja:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact project inputs
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Inventory JAM, JAR bytecode and SP
+        run: |
+          python3 tools/audit_doja_package.py \
+            --jam mhi_9_ID.jam \
+            --jar mhi_9_ID.jar \
+            --sp mhi_9_ID.sp \
+            --out doja-game-audit
+
+      - name: Upload bytecode/API inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: monster-hunter-doja-api-audit
+          path: doja-game-audit/
+          if-no-files-found: error
