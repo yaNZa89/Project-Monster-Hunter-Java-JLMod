@@ -44,6 +44,9 @@ CLASSES=(
   opendoja/android/JamSurfaceView.java
   opendoja/android/DisplayActivity.java
   opendoja/android/JamDexHost.java
+  com/android/dx/Version.java
+  com/android/dx/command/dexer/Main.java
+  org/objectweb/asm/Opcodes.java
   opendoja/host/ogl/OglRenderer.java
   opendoja/host/ogl/OglSoftwareRenderer.java
   opendoja/host/ogl/AndroidOglHardwareBackend.java
