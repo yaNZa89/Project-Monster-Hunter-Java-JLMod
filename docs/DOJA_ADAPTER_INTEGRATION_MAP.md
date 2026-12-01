@@ -5,11 +5,11 @@
 This map is based on:
 
 - The exact PocketDoJa API19 APK committed at the project root.
-- JADX 1.5.7 decompilation of 28 selected runtime/API classes from that APK.
+- JADX 1.5.7 decompilation of 42 selected runtime/API classes from that APK.
 - The pinned JL-Mod source submodule at `cfb9c209c9546afe32b61dafb67398f5e91f777a`.
 - The supplied JL-Mod Remod Jafar APK inventory.
 
-The latest successful reference audit is GitHub Actions run [46604126768](https://github.com/yaNZa89/Project-Monster-Hunter-Java-JLMod/actions/runs/46604126768). It decompiled all 28 selected files without JADX warnings and uploaded the full selected source extracts as the `reference-apk-audit` artifact. No game package was used.
+The latest successful expanded reference audit is GitHub Actions run [46604746344](https://github.com/yaNZa89/Project-Monster-Hunter-Java-JLMod/actions/runs/46604746344). It decompiled all 42 selected files without JADX warnings and uploaded the selected source extracts as the `reference-apk-audit` artifact. No game package was used.
 
 This is an implementation map, not a claim that the runtime is already integrated.
 
@@ -19,7 +19,7 @@ This is an implementation map, not a claim that the runtime is already integrate
 
 `opendoja.host.DoJaRuntime` is a substantial session host. Its fields and methods show distinct application-callback, event, render and scheduler executors; a game thread; a surface lock; frame/presentation state; a scratchpad store; keypad state; and explicit shutdown-resource ownership. It also creates desktop window/panel objects and uses a compatibility AWT/Swing layer.
 
-**Integration consequence:** retain the DoJa API and runtime semantics, but replace its desktop host/window assumptions with JL-Mod-owned session, display and lifecycle services. Do not bring PocketDoJa's Android activities or desktop window hierarchy into the final app.
+**Integration consequence:** retain the DoJa API and runtime semantics, but replace its desktop host/window assumptions with JL-Mod-owned session, display and lifecycle services. Do not bring PocketDoJa's Android activities or desktop window hierarchy into the final app. There is a useful existing seam: `DoJaRuntime.setPlatformPresenter(PlatformPresenter)` accepts each presented `BufferedImage` plus its session ID. A JL-Mod display bridge can consume that callback and present the frame in the existing host surface. This avoids embedding PocketDoJa's `JamSurfaceView` or its separate activity flow. The initial bridge may copy a frame into a JL-Mod-owned bitmap; that is a compatibility bridge, not the final high-performance GL path.
 
 ### 2. JAM execution has a separable package/class-loading pipeline
 
@@ -48,7 +48,7 @@ The decompiled `OglRenderer.Host` contract consists of:
 - `onSoftwareSurfaceMutation()`;
 - `surface()`, returning PocketDoJa's `DesktopSurface`.
 
-The renderer contains both a software renderer and a hardware backend. The Android hardware backend owns EGL14 display/config/context/surface state and issues GLES10/GLES11 calls. JL-Mod's main Canvas uses a GLSurfaceView/GLES20 path; its separate `OpglGraphics` path uses EGL10 with GL11/GL11Ext and an executor. These are not automatically the same context or thread.
+The renderer contains both a software renderer and a hardware backend. The Android hardware backend owns EGL14 display/config/context/surface state and issues GLES10/GLES11 calls. JL-Mod's main Canvas uses a GLSurfaceView/GLES20 path; its separate `OpglGraphics` path uses EGL10 with GL11/GL11Ext and an executor. These are not automatically the same context or thread. PocketDoJa also has `HostDisplayTarget.set(width, height)` and an Android `JamSurfaceView`; the latter is a PocketDoJa-specific Android View with its own display/skin/control presentation and should not be transplanted as-is.
 
 **Integration consequence:** do not instantiate PocketDoJa's EGL14 backend unchanged inside JL-Mod and do not assume JL-Mod's M3G or Mascot Capsule APIs are equivalent to DoJa Graphics3D. First replace the renderer's host surface/presentation seam with a JL-Mod-owned target, then route hardware calls through one selected host GL context owner. The software renderer is a useful fallback and a way to validate the host contract before hardware sharing is attempted.
 
@@ -72,7 +72,7 @@ The renderer contains both a software renderer and a hardware backend. The Andro
 | PocketDoJa component | JL-Mod host target | Required modification |
 |---|---|---|
 | `DoJaRuntime`, `LaunchConfig` | `MicroActivity`, a new DoJa session/thread beside `MidletThread` | Remove desktop window ownership; lifecycle, pause/resume, shutdown and callbacks become JL-Mod-owned |
-| `DesktopLauncher`, `JFrame`, `HostPanel`, `DesktopSurface` | `MicroActivity` display container, existing overlay and Canvas/surface host | Replace AWT/Swing window/surface dependencies with a DoJa display bridge on the existing host |
+| `DesktopLauncher`, `JFrame`, `HostPanel`, `DesktopSurface`, `PlatformPresenter` | `MicroActivity` display container, existing overlay and Canvas/surface host | Replace AWT/Swing window/surface dependencies; bind `PlatformPresenter` to a JL-Mod-owned frame sink and size it from the host display target |
 | `JamLauncher`, `JamMetadataResolver` | JL-Mod app import/library and a DoJa launch branch | Preserve JAM/ADF metadata semantics and resolve sibling JAR/SP resources generically |
 | `JamDexHost`, `JamGameClassLoaderFactory` | A new DoJa class loader; reuse Android `DexClassLoader` and suitable JL-Mod tooling | Keep DoJa class/resource isolation; adapt bytecode rewrite and conversion/cache path independently of MIDP |
 | `OglRenderer.Host`, `DesktopSurface` | JL-Mod display target / GL surface | Implement the host seam and a single GL-context ownership strategy; do not create a competing EGL context |
@@ -117,8 +117,8 @@ The renderer contains both a software renderer and a hardware backend. The Andro
 
 ## Status after this pass
 
-- [x] Decompiled all 28 selected PocketDoJa runtime/API classes from the exact reference APK.
-- [x] Identified the desktop host/window dependencies, JAM/Dex pipeline, renderer host seam, independent EGL ownership, DoJa 3D object model, input debounce and storage contracts.
+- [x] Decompiled all 42 selected PocketDoJa runtime/API classes from the exact reference APK.
+- [x] Identified the `PlatformPresenter` frame callback as a direct host-display seam, plus desktop host/window dependencies, JAM/Dex pipeline, renderer host seam, independent EGL ownership, DoJa 3D object model, input debounce and storage contracts.
 - [x] Mapped those responsibilities to concrete JL-Mod source integration points.
 - [ ] Implement DoJa host/session and API19 gate.
 - [ ] Implement the generic DoJa class/resource loader.
