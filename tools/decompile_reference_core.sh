@@ -32,6 +32,13 @@ CLASSES=(
   opendoja/host/JamLauncher.java
   opendoja/host/JamMetadataResolver.java
   opendoja/host/JamGameClassLoaderFactory.java
+  opendoja/host/DesktopLauncher.java
+  opendoja/host/DesktopSurface.java
+  opendoja/host/ExternalFrameRenderer.java
+  opendoja/host/HostDisplayTarget.java
+  opendoja/android/EntryActivity.java
+  opendoja/android/JamSurfaceView.java
+  opendoja/android/DisplayActivity.java
   opendoja/android/JamDexHost.java
   opendoja/host/ogl/OglRenderer.java
   opendoja/host/ogl/OglSoftwareRenderer.java
@@ -47,11 +54,14 @@ CLASSES=(
   opendoja/host/device/DoJaVibrationSupport.java
   opendoja/audio/mld/MLDPlayer.java
   opendoja/audio/mld/MLDPCMPlayer.java
+  com/nttdocomo/ui/IApplication.java
+  com/nttdocomo/ui/MApplication.java
   com/nttdocomo/ui/Canvas.java
   com/nttdocomo/ui/Display.java
   com/nttdocomo/ui/Graphics.java
   com/nttdocomo/ui/Frame.java
   com/nttdocomo/ui/graphics3d/Graphics3D.java
+  com/nttdocomo/ui/ShortTimer.java
   com/nttdocomo/opt/ui/j3d/Graphics3D.java
   com/nttdocomo/opt/ui/j3d2/C3DGraphics.java
   com/nttdocomo/opt/ui/j3d2/C3DCanvas.java
