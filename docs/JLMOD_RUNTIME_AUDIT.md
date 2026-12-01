@@ -129,12 +129,24 @@ Maps Mascot Capsule v3 render state such as transforms, textures, lighting, toon
 6. Keep all DoJa code in a separate package/module namespace and keep MIDP code unchanged wherever possible.
 7. Only after the host contract is stable, inspect the PocketDoJa reference APK to identify the general DoJa runtime components that must be ported or reconstructed.
 
+## Supplied Jafar APK binary facts
+
+The exact supplied Remod Jafar APK was inspected on 2026-12-01:
+
+- Package `ru.woesss.j2meloader`, version `0.87.1 (Remod Jafar)`, versionCode 48.
+- minSdk 14, targetSdk 34.
+- Two DEX files, 4,580 defined classes.
+- Native ABIs actually packaged: `armeabi-v7a` and `arm64-v8a`.
+- 36 native libraries, including `libmicro3d.so`, `libjavam3g.so`, `libgles_utils.so`, and MMAPI/audio libraries.
+- MainActivity: `ru.playsoftware.j2meloader.MainActivity`; game host: `javax.microedition.shell.MicroActivity`.
+- The binary contains `com.tubagus.jafar.sodik` and three nested classes, with no corresponding Java source path in the pinned upstream tree. This is a Jafar-specific binary difference candidate; behavior remains to be inspected.
+
 ## Not yet verified
 
-- Exact Jafar-specific source delta against this pinned upstream revision.
-- Exact manifest/minSdk/targetSdk/ABI contents of the supplied Remod Jafar APK.
-- PocketDoJa APK's DEX classes, native library and renderer internals.
-- Actual GL context ownership across every rendering subsystem.
+- Full method/signature and bytecode behavior of the Jafar-only class family.
+- Exact GL context ownership across every rendering subsystem.
 - A working DoJa runtime implementation or APK build.
+
+See [Supplied Reference APK Binary Audit](REFERENCE_APK_BINARY_AUDIT.md) for the full binary inventory and PocketDoJa class-family map.
 
 This audit records inspected source facts, not a completed integration.
