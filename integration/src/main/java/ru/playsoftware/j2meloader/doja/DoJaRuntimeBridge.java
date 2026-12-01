@@ -126,34 +126,42 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
 
     /**
      * No-game smoke probe used by the API19 instrumentation test. It verifies
-     * the embedded DEX path, all runtime namespaces and JL-Mod's parent
-     * dx/ASM toolchain without starting an application or changing charset,
-     * storage, audio or lifecycle globals.
+     * the embedded DEX path, all runtime namespaces, JL-Mod's parent dx/ASM
+     * toolchain and the reflective host service bindings. No game is launched.
+     * Any temporary global DoJa state is reset before this method returns.
      */
     public boolean verifyRuntimeClasses() throws Exception {
         if (!isSupported()) {
             throw new UnsupportedOperationException("DoJa runtime requires API 19");
         }
-        runtimeLoader = loadRuntimeClassLoader();
-        verifyHostBytecodeToolchain(runtimeLoader);
-        String[] required = {
-                "opendoja.host.DoJaRuntime",
-                "opendoja.host.JamLauncher",
-                "opendoja.host.JamGameClassLoaderFactory",
-                "opendoja.android.JamDexHost",
-                "opendoja.android.JamInputController",
-                "opendoja.g3d.DojaGraphics3DRenderer",
-                "opendoja.compat.awt.image.BufferedImage",
-                "opendoja.audio.mld.MLDPlayer",
-                "com.nttdocomo.ui.IApplication",
-                "com.nttdocomo.ui.Canvas",
-                "com.nttdocomo.opt.ui.j3d.Graphics3D",
-                "com.docomostar.ui.graphics3d.Graphics3D"
-        };
-        for (String className : required) {
-            runtimeLoader.loadClass(className);
+        ClassLoader previousContextLoader = Thread.currentThread().getContextClassLoader();
+        try {
+            runtimeLoader = loadRuntimeClassLoader();
+            Thread.currentThread().setContextClassLoader(runtimeLoader);
+            verifyHostBytecodeToolchain(runtimeLoader);
+            String[] required = {
+                    "opendoja.host.DoJaRuntime",
+                    "opendoja.host.JamLauncher",
+                    "opendoja.host.JamGameClassLoaderFactory",
+                    "opendoja.android.JamDexHost",
+                    "opendoja.android.JamInputController",
+                    "opendoja.g3d.DojaGraphics3DRenderer",
+                    "opendoja.compat.awt.image.BufferedImage",
+                    "opendoja.audio.mld.MLDPlayer",
+                    "com.nttdocomo.ui.IApplication",
+                    "com.nttdocomo.ui.Canvas",
+                    "com.nttdocomo.opt.ui.j3d.Graphics3D",
+                    "com.docomostar.ui.graphics3d.Graphics3D"
+            };
+            for (String className : required) {
+                runtimeLoader.loadClass(className);
+            }
+            configureHostServices(runtimeLoader);
+            return true;
+        } finally {
+            Thread.currentThread().setContextClassLoader(previousContextLoader);
+            clearRuntimeHooks();
         }
-        return true;
     }
 
     public void launchJam(final File jamFile) {
