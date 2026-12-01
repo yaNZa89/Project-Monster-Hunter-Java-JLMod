@@ -56,7 +56,17 @@ The DEX class inventory is a much better guide than the manifest alone. Its majo
 
 The APK also contains 13 `javax.microedition` classes and Android multidex support. Its class inventory is not simply a small wrapper around MIDP.
 
-### Runtime architecture clues
+### Selected runtime behavior confirmed by decompilation
+
+The selected classes were decompiled from the supplied APK for analysis:
+
+- `JamGameJarLocator` resolves a matching sibling JAR in this order: `.dex.rewritten.jar`, `.rewritten.jar`, same-basename `.jar`, the filename in `PackageURL`, then the only sibling JAR. Ambiguous multiple JARs are rejected.
+- `JamLauncher` resolves `AppClass`, creates a game class loader, and builds a `LaunchConfig` from JAM metadata.
+- `JamDexHost` normalizes Shift-JIS use in the JAR with ASM, runs dx with `--no-optimize --no-strict --min-sdk-version=1`, validates DEX 035, and caches the result. Its transformer also contains special-case patches for particular game classes; those are not generic DoJa API behavior and must be separated from the base transformer.
+- `DoJaRuntime` owns application lifecycle, a scheduler, a serialized event executor and a render executor. It exposes a `PlatformPresenter` callback that receives a frame as an AWT-compatible `BufferedImage`.
+- `EntryActivity` creates `JamSurfaceView`, sets the presenter, starts the launch on a dedicated game thread, installs a watchdog/diagnostics path and routes Android input to the runtime.
+- `JamSurfaceView.present()` extracts the Android `Bitmap` from the runtime's `BufferedImage`; its `onDraw()` paints that bitmap and optional keypad/skin overlays. It is the final Android presentation layer, not the DoJa 3D renderer itself.
+- `OglRenderer` contains an OpenGL 1.1 API emulator, an Android EGL/pbuffer hardware backend and a software fallback. The DoJa 3D renderer is therefore distinct from the Android View that presents the final frame.
 
 The following names are present in the supplied PocketDoJa DEX:
 
@@ -69,7 +79,7 @@ The following names are present in the supplied PocketDoJa DEX:
 - Device services: `DoJaVibrationSupport`, camera, storage and security support.
 - JAM execution: `opendoja.android.JamDexHost`, with a `GameResourceClassLoader` and bytecode mutation visitors.
 
-These are class-inventory findings, not yet a full method-by-method behavioral audit. The next binary-analysis pass should inspect the selected classes' method signatures and bytecode, particularly `JamDexHost`, `JamLauncher`, `DoJaRuntime`, `DojaGraphics3DRenderer`, `OglRenderer`, `ScratchpadStorage` and the DoJa 3D API entry classes.
+The API entry classes include `IApplication`, `MApplication`, `Canvas`, `Display`, `Graphics`, `Frame` and `ShortTimer`. The selected runtime classes have now been inspected at source-decompilation level. A complete behavioral audit of every API class is still outstanding.
 
 ## Integration decisions derived from the audit
 
