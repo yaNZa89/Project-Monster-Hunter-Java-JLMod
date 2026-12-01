@@ -1,0 +1,88 @@
+name: Build JL-Mod with embedded DoJa host bridge
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-jlmod-doja.yml"
+      - "integration/**"
+      - "tools/apply_doja_overlay.sh"
+      - "tools/patch_microactivity.py"
+      - "PocketDoJa-legacy-v1.3.0a-api19-debug.apk"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project and pinned JL-Mod source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned Android SDK and NDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses || true
+          sdkmanager --install \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;22.1.7171670"
+
+      - name: Apply DoJa-only source and asset overlay
+        run: bash tools/apply_doja_overlay.sh
+
+      - name: Build JL-Mod emulator variant
+        working-directory: upstream/JL-Mod
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleEmulatorDebug
+
+      - name: Verify APK manifest and Universal ABI coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find upstream/JL-Mod/app/build/outputs/apk/emulator/debug -type f -name '*.apk' | grep -i universal | head -n 1 || true)"
+          if [[ -z "$APK" ]]; then
+            echo "Universal APK output not found" >&2
+            find upstream/JL-Mod/app/build/outputs/apk -type f -name '*.apk' -print
+            exit 1
+          fi
+          AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
+          grep -q "sdkVersion:'14'" /tmp/apk-badging.txt
+          grep -q "targetSdkVersion:'34'" /tmp/apk-badging.txt
+          unzip -Z1 "$APK" | grep -q '^assets/doja-runtime.apk$'
+          ABIS="$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" {print $2}' | sort -u | tr '\n' ' ')"
+          echo "Universal APK ABIs: $ABIS"
+          for abi in x86 armeabi-v7a x86_64 arm64-v8a; do
+            if ! grep -qw "$abi" <<< "$ABIS"; then
+              echo "Missing required ABI: $abi" >&2
+              exit 1
+            fi
+          done
+          echo "Verified APK: $APK"
+          sha256sum "$APK"
+
+      - name: Upload JL-Mod APK outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: jlmod-doja-universal-debug
+          path: upstream/JL-Mod/app/build/outputs/apk/emulator/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
