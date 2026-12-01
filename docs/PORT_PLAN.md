@@ -1,67 +1,71 @@
-# Port plan — Monster Hunter i for SH
+# Full rewrite plan — Monster Hunter i for SH
 
-## Target
+## Product definition
 
-A normal Java ME .jar + .jad game launched by JL-Mod. Not an Android APK and not the original DoJa application running unchanged.
+Deliver an ordinary Java ME game package (`.jar` + `.jad`) that runs in JL-Mod on Android KitKat/API 19, with the Nokia 6300 4G physical navigation keys/keypad supported.
 
-Original descriptor facts from mhi_9_ID.jam:
-- Application: Monster Hunter i for SH
-- Application class: main
-- DoJa profile: 5.0
-- Target device: SH904i
-- Draw area: 240x320
-- Original JAR size in descriptor: 856,321 bytes
-- Supplemental package size: 56,320 bytes
-- Copyright notice: CAPCOM
+This is a **from-the-ground-up Java ME implementation** using the original game as the reference. Do not treat the original DoJa classes as the application architecture. Do not merely rename the original JAR, translate its descriptor, or wrap it in an Android APK.
 
-## Why a rebuild is required
+## What is retained and what is rewritten
 
-The original game targets DoJa 5.0, not MIDP. Its application lifecycle, UI, resource handling, networking, sound, and 3D APIs must be mapped or reimplemented. Changing the file extension or descriptor is insufficient.
+### Retain / decode
+- Original character, monster, weapon, environment, texture, animation and other game assets.
+- Original map/layout and gameplay data wherever it can be decoded.
+- Observable game rules, combat behavior, timing, UI flow and progression, verified from source data and behavior.
 
-## Proposed architecture
+### Rewrite
+- MIDlet lifecycle and application structure.
+- Main loop, timing, state machine and event system.
+- Rendering and 3D scene management.
+- Model/mesh/material/texture loading and animation playback.
+- Camera, terrain, collision and spatial queries.
+- Player controller, monster AI, combat and hit reactions.
+- Menus, HUD, audio, save/load and input configuration.
+- Asset loaders and conversion pipeline for formats that are unsuitable for direct runtime loading.
 
-1. MIDP 2.0 / CLDC 1.1 MIDlet entry point.
-2. Input abstraction for keypad/navigation controls.
-3. DoJa compatibility layer limited to APIs confirmed in the original bytecode.
-4. Resource container reader with strict bounds checks and integrity tests.
-5. Model/mesh, material, texture, skeleton, and animation decoders.
-6. Renderer adapter, selected only after a proof-of-concept.
-7. Scene/state machine, camera, terrain, collision, player and monster simulation.
-8. Combat, hit reactions, AI, UI, audio, save data, and remaining game systems.
-9. Profiling and optimization on the actual JL-Mod/device configuration.
+Small compatibility adapters are acceptable only when they reduce risk; they must not turn the project into a DoJa emulator.
 
-## Renderer investigation
+## Java ME target constraints
 
-JL-Mod has Mascot Capsule v3 support. MascotME is a pure-J2ME implementation based on JL-Mod's MCv3 implementation and is worth evaluating for a JAR-bundled renderer. However, the original title uses DoJa APIs; the DoJa 3D API and Mascot Capsule API must not be assumed equivalent. Validate binary format, coordinate conventions, materials, skeletons, animation, depth, blending, and 2D/3D composition first.
+- MIDP 2.0 / CLDC 1.1 baseline.
+- Avoid APIs unavailable on CLDC 1.1; no NIO, reflection-heavy frameworks, desktop Java libraries, Android APIs or runtime dependencies that JL-Mod does not provide.
+- Keep heap use bounded; prefer compact primitive arrays and reusable buffers.
+- Avoid allocations in frame-critical paths.
+- Keep converted assets versioned and validate offsets, lengths, counts and checksums before use.
+- Use a 240x320 logical layout initially, with scaling/letterboxing handled deliberately.
+- Confirm actual device/JL-Mod key codes before finalizing controls.
 
-References:
-- https://github.com/woesss/JL-Mod
-- https://github.com/rmn20/MascotME
+## Proposed module boundaries
 
-## Performance principles
+- `platform/`: MIDlet, Canvas, clock, input events, RMS, sound bridge.
+- `core/`: game loop, fixed-step update, states, scene lifecycle, event queue.
+- `assets/`: runtime readers for converted package formats.
+- `tools/`: offline parsers, validators, extractors and converters.
+- `math/`: vectors, matrices, fixed-point helpers and bounds.
+- `render/`: renderer interface, JL-Mod-tested backend, materials, camera, 2D overlay.
+- `world/`: maps, terrain, collision and spatial partitioning.
+- `animation/`: skeletons, clips, pose evaluation and blending.
+- `gameplay/`: player, monster, AI, combat, items and quest state.
+- `ui/`: title, menus, HUD and dialogs.
 
-- Measure arena rendering, animation evaluation, AI, collision, and memory independently.
-- Avoid per-frame object allocation and unnecessary data conversion.
-- Cache decoded static geometry and textures.
-- Use fixed-point math only where it is beneficial and numerically safe.
-- Cull invisible geometry and reduce detail only when visual/gameplay fidelity remains acceptable.
-- Keep simulation and rendering costs observable with repeatable profiling tests.
-- Do not claim the game is smooth based on compilation or a static screen.
+## Renderer decision
 
-## Control requirements
+JL-Mod's Mascot Capsule v3 support and MascotME are candidates to investigate, not assumptions. First establish whether the original asset formats can be converted to the candidate renderer's supported model/animation/material representation. If not, implement a small custom renderer suitable for the device and target assets. Choose based on a proof using the actual Monster Hunter models and arena data, not a generic rotating cube.
 
-The final input map must support the Nokia 6300 4G's physical navigation keys and keypad. Confirm actual JL-Mod key codes with a diagnostic MIDlet before binding gameplay actions. Provide configurable mappings for movement, confirm/cancel, attack/action, camera, and pause/menu.
+## Milestones and acceptance evidence
 
-## Milestones
+1. **Source audit:** hashes, class/API inventory, data-file map and SP format investigation.
+2. **Asset decoding:** validated model, texture, animation, map and collision extraction; compare decoded counts and checksums.
+3. **Asset preview:** render actual original character/monster/arena assets in a host-side preview or renderer test.
+4. **JL-Mod graphics proof:** actual asset rendered on the target runtime; verify depth, textures, animation and memory.
+5. **Playable core:** player movement, camera, arena collision and stable update loop.
+6. **Hunt prototype:** one original monster, AI, attack/hit reactions, damage and win/lose flow.
+7. **Game systems:** menus, HUD, audio, save/load and remaining content.
+8. **Device optimization:** measure frame time, render cost, animation, AI, collision, heap and load times; optimize the measured bottlenecks.
+9. **Release package:** reproducible build, valid JAR/JAD, install/launch test and documented control map.
 
-- M0 — repository and MIDP packaging scaffold.
-- M1 — exact source package inventory and hashes.
-- M2 — resource extraction and format validation.
-- M3 — model/animation preview tools.
-- M4 — JL-Mod renderer proof-of-concept.
-- M5 — title/menu and controllable player scene.
-- M6 — one complete hunting arena with terrain, camera, collision, and one monster.
-- M7 — combat, AI, UI, audio, persistence, and remaining content.
-- M8 — profiling, optimization, and compatibility verification.
+No milestone is complete merely because source compiles or a blank screen launches. A playable build must be tested in JL-Mod, and performance claims must be backed by measurements.
 
-Each milestone requires reproducible evidence. A successful compile alone does not complete a milestone.
+## Current scaffold caveat
+
+The current `MHMidlet` and `MHCanvas` are only a temporary MIDP packaging/input diagnostic. Replace or substantially refactor them as the native platform layer is implemented. They do not yet load original assets or implement Monster Hunter gameplay.
