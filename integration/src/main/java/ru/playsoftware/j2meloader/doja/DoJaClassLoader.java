@@ -16,7 +16,7 @@ public final class DoJaClassLoader extends DexClassLoader {
     @Override
     protected Class<?> loadClass(String name, boolean resolve)
             throws ClassNotFoundException {
-        synchronized (getClassLoadingLock(name)) {
+        synchronized (this) {
             Class<?> loaded = findLoadedClass(name);
             if (loaded == null && isDoJaOwned(name)) {
                 try {
