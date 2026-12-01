@@ -54,5 +54,5 @@ The repository contains the two APK reference binaries, Monster Hunter test file
 ## Upstream projects
 
 - JL-Mod: https://github.com/woesss/JL-Mod
-- PocketDoJa source organization: https://github.com/shibesan-dev
+- PocketDoJa source organization: https://github.com/shibesan-dev/Pocket_DoJa
 - OpenDoJa: https://github.com/GrenderG/openDoJa
