@@ -53,6 +53,8 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
     private final Listener listener;
     private final ExecutorService launchExecutor;
     private final AtomicBoolean closed = new AtomicBoolean();
+    private final AtomicBoolean launchStarted = new AtomicBoolean();
+    private final AtomicBoolean stopNotified = new AtomicBoolean();
 
     private volatile DoJaClassLoader runtimeLoader;
     private volatile Object runtime;
@@ -112,6 +114,10 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             notifyError(new IllegalStateException("DoJa session bridge is closed"));
             return;
         }
+        if (!launchStarted.compareAndSet(false, true)) {
+            notifyError(new IllegalStateException("A DoJa launch is already active"));
+            return;
+        }
         launchExecutor.execute(() -> runLaunch(jamFile));
     }
 
@@ -164,9 +170,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             runtimeClass.getMethod("awaitShutdown").invoke(runtime);
             running = false;
             releaseInputController();
-            if (!closed.get() && listener != null) {
-                listener.onStopped();
-            }
+            notifyStoppedOnce();
         } catch (Throwable error) {
             running = false;
             releaseInputController();
@@ -174,9 +178,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
                 notifyError(unwrap(error));
             }
         } finally {
-            if (!closed.get()) {
-                clearRuntimeHooks();
-            }
+            clearRuntimeHooks();
         }
     }
 
@@ -263,6 +265,8 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
 
         Class<?> encodingClass = loader.loadClass("opendoja.host.DoJaEncoding");
         invokeNoArgs(encodingClass, "installDefaultCharsetOverride");
+        Class<?> vibrationClass = loader.loadClass("opendoja.host.device.DoJaVibrationSupport");
+        vibrationClass.getMethod("initialize", Context.class).invoke(null, context);
 
         installGameClassLoaderProvider(loader);
         installPlatformPresenter(loader);
@@ -337,9 +341,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
                 new Class<?>[]{consumerClass}, (proxy, method, args) -> {
                     if ("accept".equals(method.getName())) {
                         running = false;
-                        if (!closed.get() && listener != null) {
-                            listener.onStopped();
-                        }
+                        notifyStoppedOnce();
                         return null;
                     }
                     return objectMethod(proxy, method, args);
@@ -355,9 +357,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
                 new Class<?>[]{consumerClass}, (proxy, method, args) -> {
                     if ("accept".equals(method.getName())) {
                         running = false;
-                        if (!closed.get() && listener != null) {
-                            listener.onStopped();
-                        }
+                        notifyStoppedOnce();
                         return null;
                     }
                     return objectMethod(proxy, method, args);
@@ -375,7 +375,9 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
 
     public boolean dispatchKeyEvent(KeyEvent event) {
         Object controller = inputController;
-        if (controller == null || closed.get() || event == null) {
+        if (controller == null || closed.get() || event == null
+                || (event.getAction() != KeyEvent.ACTION_DOWN
+                && event.getAction() != KeyEvent.ACTION_UP)) {
             return false;
         }
 
@@ -492,7 +494,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             } catch (Throwable ignored) {
             }
         }
-        clearRuntimeHooks();
+        // The launch worker owns final hook cleanup after awaitShutdown returns.
         launchExecutor.shutdown();
         running = false;
     }
@@ -525,12 +527,25 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             invokeNoArgs(bridge, "reset");
         } catch (Throwable ignored) {
         }
+        try {
+            Class<?> pathsOwner = loader.loadClass("opendoja.host.OpenDoJaPaths");
+            Method resetPath = findSingleArgumentMethod(pathsOwner, "setHostDataRoot");
+            resetPath.invoke(null, new Object[]{null});
+        } catch (Throwable ignored) {
+        }
         platformPresenter = null;
         shutdownConsumer = null;
         globalShutdownConsumer = null;
         gameClassLoaderProvider = null;
         runtime = null;
         sessionId = -1;
+    }
+
+    private void notifyStoppedOnce() {
+        running = false;
+        if (!closed.get() && listener != null && stopNotified.compareAndSet(false, true)) {
+            listener.onStopped();
+        }
     }
 
     private void notifyError(Throwable error) {
