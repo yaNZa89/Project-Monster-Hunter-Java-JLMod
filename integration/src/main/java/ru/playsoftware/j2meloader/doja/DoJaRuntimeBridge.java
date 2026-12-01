@@ -368,15 +368,26 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
 
     private void verifyHostBytecodeToolchain(ClassLoader loader) throws Exception {
         Class<?> dxVersion = loader.loadClass("com.android.dx.Version");
+        Class<?> dxMain = loader.loadClass("com.android.dx.command.dexer.Main");
         Class<?> asmOpcodes = loader.loadClass("org.objectweb.asm.Opcodes");
         Class<?> dexReader = loader.loadClass("com.android.dex.Dex");
         ClassLoader hostLoader = context.getClassLoader();
         if (dxVersion.getClassLoader() != hostLoader
+                || dxMain.getClassLoader() != hostLoader
                 || asmOpcodes.getClassLoader() != hostLoader
                 || dexReader.getClassLoader() != hostLoader) {
             throw new IllegalStateException(
                     "DoJa bytecode tools did not resolve to JL-Mod's host toolchain");
         }
+        dxMain.getMethod("main", String[].class);
+        loader.loadClass("com.android.dx.rop.code.RegisterSpec")
+                .getMethod("clearInternTable");
+        loader.loadClass("com.android.dx.rop.cst.CstType")
+                .getMethod("clearInternTable");
+        loader.loadClass("com.android.dx.rop.type.Prototype")
+                .getMethod("clearInternTable");
+        loader.loadClass("com.android.dx.rop.type.Type")
+                .getMethod("clearInternTable");
         String dx = String.valueOf(dxVersion.getField("VERSION").get(null));
         asmOpcodes.getField("ASM9");
         Log.i(TAG, "DoJa bytecode tools: JL-Mod dx " + dx + ", ASM9");
