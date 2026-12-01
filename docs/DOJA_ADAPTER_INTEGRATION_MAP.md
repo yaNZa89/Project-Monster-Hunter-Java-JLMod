@@ -44,9 +44,9 @@ The reference `JamLauncher`:
 
 `JamDexHost` performs more than class loading: it rewrites Shift-JIS-sensitive class data with ASM, invokes Android dx's `Main.main(...)` to convert the JAR to DEX, caches the result, then creates a `DexClassLoader` with a sibling-JAR resource provider.
 
-JL-Mod already has a separate MIDP `AppClassLoader extends DexClassLoader` that loads a prepared DEX and serves JAR resources. It is not safe to repurpose that MIDP loader because its resource paths and static state are MIDP-specific.
+JL-Mod already has a separate MIDP `AppClassLoader extends DexClassLoader` that loads a prepared DEX and serves JAR resources. It is not safe to repurpose that MIDP loader because its resource paths and static state are MIDP-specific. JL-Mod's `dexlib` module also supplies dx 1.13, `com.android.dex`, and ASM 9.6. The DoJa child loader now deliberately resolves `com.android.dx`, `com.android.dex` and `org.objectweb.asm` parent-first, so PocketDoJa's `JamDexHost` uses JL-Mod's existing bytecode toolchain while retaining its DoJa-specific Shift-JIS rewrite and DEX cache. The bridge checks at runtime that those classes came from JL-Mod's host class loader.
 
-**Integration consequence:** create a DoJa-only package resolver and class loader. Keep the DoJa ASM/encoding rewrite contract where needed, but isolate conversion/cache work on a bounded worker. Evaluate the pinned JL-Mod dex tooling or a compatible D8 path against PocketDoJa's dx output before replacing dx; no drop-in replacement has yet been proven. Never run conversion on the UI, event-callback or render thread.
+**Integration consequence:** create a DoJa-only package resolver and class loader. Keep the DoJa ASM/encoding rewrite contract and cache, but run it through JL-Mod's dx/ASM classes via the parent loader. Conversion stays on the dedicated DoJa launch worker, never on the UI, event-callback or render thread. This reuses JL-Mod's engine without changing its MIDP `AppClassLoader`.
 
 ### 3. PocketDoJa's renderer has a host seam, but its GL context is not JL-Mod's
 
@@ -149,6 +149,8 @@ Use the host's raw Android key down/up events. Call `JamInputController.pressDoj
 - [x] Decompiled all 42 selected PocketDoJa runtime/API classes from the exact reference APK.
 - [x] Verified all three PocketDoJa DEX files are DEX 035 and suitable for the API19 Dalvik loader.
 - [x] Added initial JL-Mod source bridge classes: isolated DoJa class loader, direct-Bitmap frame view and reflective runtime/session bridge.
+- [x] Routed PocketDoJa `JamDexHost` to JL-Mod's existing dx 1.13 / ASM 9.6 toolchain through parent-first class resolution.
+- [x] Added an API19 no-game instrumentation smoke test that loads the runtime DEX and verifies the host bytecode toolchain; CI execution is pending.
 - [x] Added a reproducible overlay script and DoJa-only `MicroActivity` launch/lifecycle/key branch; the overlay step has succeeded in CI. Build/compile validation is still pending.
 - [x] Identified the `PlatformPresenter` frame callback and direct Android `Bitmap` handoff as the host-display seam, plus desktop host/window dependencies, JAM/Dex pipeline, renderer host seam, independent EGL ownership, DoJa 3D object model, keypad action codes/debounce and storage contracts.
 - [x] Mapped those responsibilities to concrete JL-Mod source integration points.
