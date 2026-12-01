@@ -1,0 +1,3 @@
+[submodule "upstream/JL-Mod"]
+	path = upstream/JL-Mod
+	url = https://github.com/woesss/JL-Mod.git
