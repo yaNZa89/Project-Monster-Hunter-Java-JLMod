@@ -161,6 +161,31 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
                 runtimeLoader.loadClass(className);
                 Log.i(TAG, "API19_SMOKE class-ready=" + className);
             }
+            // Exercise the embedded DoJa software 3D state path on the
+            // API19 Dalvik VM without creating an EGL context or launching a game.
+            Class<?> rendererClass = runtimeLoader.loadClass("opendoja.g3d.DojaGraphics3DRenderer");
+            Object renderer = rendererClass.getConstructor(boolean.class).newInstance(false);
+            Method parallelView = rendererClass.getMethod("setParallelView", int.class, int.class);
+            Method perspectiveView = rendererClass.getMethod(
+                    "setPerspectiveView", float.class, float.class, int.class, int.class);
+            if (((Boolean) parallelView.invoke(renderer, 240, 320)).booleanValue()) {
+                throw new IllegalStateException("DoJa software renderer did not start in parallel view");
+            }
+            if (!((Boolean) perspectiveView.invoke(renderer, 1.0f, 1000.0f, 240, 320))
+                    .booleanValue()) {
+                throw new IllegalStateException("DoJa software perspective view transition failed");
+            }
+            if (((Boolean) parallelView.invoke(renderer, 240, 320)).booleanValue()) {
+                throw new IllegalStateException("DoJa software parallel view transition failed");
+            }
+            rendererClass.getMethod("setClipRectFor3D",
+                    int.class, int.class, int.class, int.class, int.class, int.class)
+                    .invoke(renderer, 0, 0, 0, 0, 240, 320);
+            rendererClass.getMethod("resetLights").invoke(renderer);
+            rendererClass.getMethod("setFrameDepthBuffer", float[].class)
+                    .invoke(renderer, (Object) new float[240 * 320]);
+            Log.i(TAG, "API19_SMOKE phase=doja-software-3d-state-ready");
+
             Class<?> bufferedImageClass =
                     runtimeLoader.loadClass("opendoja.compat.awt.image.BufferedImage");
             Object bufferedImage = bufferedImageClass
