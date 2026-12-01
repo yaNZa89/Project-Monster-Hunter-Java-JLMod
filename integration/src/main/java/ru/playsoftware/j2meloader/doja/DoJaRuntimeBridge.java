@@ -124,6 +124,38 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
         return sessionId;
     }
 
+    /**
+     * No-game smoke probe used by the API19 instrumentation test. It verifies
+     * the embedded DEX path, all runtime namespaces and JL-Mod's parent
+     * dx/ASM toolchain without starting an application or changing charset,
+     * storage, audio or lifecycle globals.
+     */
+    public boolean verifyRuntimeClasses() throws Exception {
+        if (!isSupported()) {
+            throw new UnsupportedOperationException("DoJa runtime requires API 19");
+        }
+        runtimeLoader = loadRuntimeClassLoader();
+        verifyHostBytecodeToolchain(runtimeLoader);
+        String[] required = {
+                "opendoja.host.DoJaRuntime",
+                "opendoja.host.JamLauncher",
+                "opendoja.host.JamGameClassLoaderFactory",
+                "opendoja.android.JamDexHost",
+                "opendoja.android.JamInputController",
+                "opendoja.g3d.DojaGraphics3DRenderer",
+                "opendoja.compat.awt.image.BufferedImage",
+                "opendoja.audio.mld.MLDPlayer",
+                "com.nttdocomo.ui.IApplication",
+                "com.nttdocomo.ui.Canvas",
+                "com.nttdocomo.opt.ui.j3d.Graphics3D",
+                "com.docomostar.ui.graphics3d.Graphics3D"
+        };
+        for (String className : required) {
+            runtimeLoader.loadClass(className);
+        }
+        return true;
+    }
+
     public void launchJam(final File jamFile) {
         if (!isSupported()) {
             notifyError(new UnsupportedOperationException(
