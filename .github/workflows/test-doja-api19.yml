@@ -8,6 +8,7 @@ on:
       - ".github/workflows/test-doja-api19.yml"
       - "integration/**"
       - "tools/apply_doja_overlay.sh"
+      - "tools/patch_doja_installer.py"
       - "tools/patch_microactivity.py"
       - "PocketDoJa-legacy-v1.3.0a-api19-debug.apk"
 
