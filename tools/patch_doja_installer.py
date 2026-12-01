@@ -62,7 +62,15 @@ replace_once(
 )
 replace_once(
     fragment,
-    "\tprivate void onActivityResult(Uri uri) {\n",
+    "\tprivate void onActivityResult(Uri uri) {\n"
+    "\t\tif (uri == null) {\n"
+    "\t\t\treturn;\n"
+    "\t\t}\n"
+    "\t\tpreferences.edit()\n"
+    "\t\t\t\t.putString(PREF_LAST_PATH, uri.getPath())\n"
+    "\t\t\t\t.apply();\n"
+    "\t\tInstallerDialog.newInstance(uri).show(getParentFragmentManager(), \"installer\");\n"
+    "\t}\n",
     "\tprivate void showInstaller(Uri uri) {\n"
     "\t\tif (DoJaInstallerDialog.shouldHandle(uri)) {\n"
     "\t\t\tDoJaInstallerDialog.newInstance(uri).show(getParentFragmentManager(), \"doja-installer\");\n"
@@ -70,14 +78,16 @@ replace_once(
     "\t\t\tInstallerDialog.newInstance(uri).show(getParentFragmentManager(), \"installer\");\n"
     "\t\t}\n"
     "\t}\n\n"
-    "\tprivate void onActivityResult(Uri uri) {\n",
-    "AppsListFragment installer dispatcher",
-)
-replace_once(
-    fragment,
-    "\t\tInstallerDialog.newInstance(uri).show(getParentFragmentManager(), \"installer\");\n",
-    "\t\tshowInstaller(uri);\n",
-    "AppsListFragment file picker route",
+    "\tprivate void onActivityResult(Uri uri) {\n"
+    "\t\tif (uri == null) {\n"
+    "\t\t\treturn;\n"
+    "\t\t}\n"
+    "\t\tpreferences.edit()\n"
+    "\t\t\t\t.putString(PREF_LAST_PATH, uri.getPath())\n"
+    "\t\t\t\t.apply();\n"
+    "\t\tshowInstaller(uri);\n"
+    "\t}\n",
+    "AppsListFragment package dispatcher",
 )
 
 replace_once(
