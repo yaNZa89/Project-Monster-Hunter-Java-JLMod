@@ -48,7 +48,7 @@ The user-facing flow should be ordinary JL-Mod: choose/import the game, launch, 
 
 ## Graphics and performance
 
-Use JL-Mod's proven host patterns for EGL ownership, serialized GL access, event dispatch, frame scheduling, worker management, reusable buffers and resource caching. Keep a DoJa renderer/backend that reproduces the DoJa graphics contract; Mascot Capsule support is not a substitute for DoJa Graphics3D.
+Use JL-Mod's proven host patterns for EGL ownership, serialized GL access, event dispatch, frame scheduling, worker management, reusable buffers and resource caching. DoJa 5.0's standard Graphics3D model is historically based on HI Corporation Mascot Capsule Micro 3D Edition v4, but the DoJa API contract is not interchangeable with JL-Mod's Mascot Capsule API. Audit the exact DoJa classes, methods, data formats and state semantics first. Reuse JL-Mod's Mascot/native rendering backend where the semantics match, and implement a DoJa-facing adapter for differences; never perform a blind API substitution.
 
 Keep GL calls on a controlled render thread with a current context. Avoid duplicate frame loops, per-frame archive access, repeated decompression, repeated texture uploads and unbounded task/thread creation. Run conversion, verification and asset decoding away from UI and frame threads.
 
