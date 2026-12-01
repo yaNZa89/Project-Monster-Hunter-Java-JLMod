@@ -597,6 +597,15 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
         }
         try {
             Class<?> runtimeClass = loader.loadClass("opendoja.host.DoJaRuntime");
+            Object candidate = runtime != null ? runtime
+                    : runtimeClass.getMethod("lastRuntime").invoke(null);
+            if (candidate != null) {
+                Object shutdownState = candidate.getClass().getMethod("isShutdown")
+                        .invoke(candidate);
+                if (!Boolean.TRUE.equals(shutdownState)) {
+                    candidate.getClass().getMethod("shutdown").invoke(candidate);
+                }
+            }
             Method presenterSetter = findSingleArgumentMethod(runtimeClass,
                     "setPlatformPresenter");
             presenterSetter.invoke(null, new Object[]{null});
