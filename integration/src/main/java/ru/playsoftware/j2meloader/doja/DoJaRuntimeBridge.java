@@ -348,7 +348,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
                         byte[] magic = new byte[8];
                         int read = readFully(input, magic);
                         if (read != 8 || magic[0] != 'd' || magic[1] != 'e'
-                                || magic[2] != 'x' || magic[3] != '\\n'
+                                || magic[2] != 'x' || magic[3] != '\n'
                                 || magic[4] != '0' || magic[5] != '3' || magic[6] != '5'
                                 || magic[7] != 0) {
                             throw new IOException("DoJa DEX is not Android 4.4-compatible DEX 035: "
