@@ -38,6 +38,18 @@ trap 'rm -rf "$TMP"' EXIT
     echo
     echo "### DEX files"
     unzip -Z1 "$apk" | grep -E '^classes([0-9]+)?\.dex$' || true
+    python3 - "$apk" <<'PYDEX'
+import re
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    for name in archive.namelist():
+        if re.fullmatch(r"classes(?:[0-9]+)?\.dex", name):
+            with archive.open(name) as stream:
+                magic = stream.read(8)
+            print(f"- {name}: {archive.getinfo(name).file_size} bytes, DEX magic={magic!r}")
+PYDEX
     echo
     echo "### Native libraries / ABIs"
     unzip -Z1 "$apk" | awk -F/ '$1 == "lib" && NF >= 3 {print $2 "/" $3}' | sort -u || true
