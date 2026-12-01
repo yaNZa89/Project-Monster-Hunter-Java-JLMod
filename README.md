@@ -29,8 +29,8 @@ A single modified JL-Mod APK that retains the existing Java ME emulator and adds
 
 Follow JL-Mod-style execution patterns: controlled GL/render-thread ownership, efficient frame scheduling, bounded background work, asynchronous DEX/resource loading, reusable buffers, resource/texture caching, and minimal allocation in frame-critical paths. Preserve DoJa rendering semantics.
 
-See [JL-Mod Source Baseline Audit](docs/JLMOD_SOURCE_BASELINE.md), [Port Plan](docs/PORT_PLAN.md), [Performance Integration](docs/PERFORMANCE_INTEGRATION.md), and [Architecture](docs/REWRITE_ARCHITECTURE.md).
+See [JL-Mod Source Baseline Audit](docs/JLMOD_SOURCE_BASELINE.md), [Port Plan](docs/PORT_PLAN.md), [DoJa API Translation Strategy](docs/DOJA_API_TRANSLATION.md), [Performance Integration](docs/PERFORMANCE_INTEGRATION.md), and [Architecture](docs/REWRITE_ARCHITECTURE.md).
 
 ## Current status
 
-The repository now pins the closest matching public JL-Mod source revision (2025-02-13) as a submodule and includes a manual GitHub Actions workflow to inspect both reference APK binaries. The Jafar-specific source delta and PocketDoJa binary internals still need extraction/audit. No DoJa integration or modified APK has been built yet; no performance improvement or device test is claimed.
+The repository pins the closest matching public JL-Mod source revision (2025-02-13), includes manual workflows for auditing both reference APK binaries and the exact Monster Hunter DoJa package, and documents the DoJa-to-JL-Mod compatibility strategy. The Jafar-specific source delta and PocketDoJa binary internals still need extraction/audit. No DoJa integration or modified APK has been built yet; no performance improvement or device test is claimed.
