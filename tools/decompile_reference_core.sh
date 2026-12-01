@@ -54,6 +54,11 @@ CLASSES=(
   opendoja/host/storage/DoJaStorageHost.java
   opendoja/host/ScratchpadStorage.java
   opendoja/host/HostInputRouter.java
+  opendoja/android/JamInputController.java
+  opendoja/host/HostDisplayTarget.java
+  opendoja/host/OpenDoJaPaths.java
+  opendoja/host/JamNamedModuleResourceBridge.java
+  opendoja/compat/awt/image/BufferedImage.java
   opendoja/host/DesktopKeyInputAdapter.java
   opendoja/host/device/DoJaVibrationSupport.java
   opendoja/audio/mld/MLDPlayer.java
