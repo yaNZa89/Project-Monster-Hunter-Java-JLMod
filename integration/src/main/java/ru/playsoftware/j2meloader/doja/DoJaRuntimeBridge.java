@@ -618,6 +618,8 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             invokeNoArgs(bridge, "reset");
         } catch (Throwable ignored) {
         }
+        invokeStaticIfPresent(loader, "opendoja.host.DoJaEncoding", "resetDefaultCharset");
+        invokeStaticIfPresent(loader, "opendoja.host.DoJaSjisCompatibility", "reset");
         invokeStaticBooleanIfPresent(loader, "com.nttdocomo.ui.AudioPresenter",
                 "setAudioEnabled", false);
         invokeStaticIfPresent(loader, "com.nttdocomo.ui.AudioPresenter",
