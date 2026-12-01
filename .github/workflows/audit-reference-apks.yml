@@ -1,4 +1,4 @@
-name: Audit reference APK binaries # includes extended DoJa host/input/bitmap/keypad and DEX magic/version and loader audit
+name: Audit reference APK binaries # includes extended DoJa host/input/bitmap/keypad and DEX, dx and ASM toolchain comparison
 
 on:
   workflow_dispatch:
