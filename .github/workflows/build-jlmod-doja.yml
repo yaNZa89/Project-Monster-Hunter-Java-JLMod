@@ -1,4 +1,4 @@
-name: Build JL-Mod with embedded DoJa host bridge
+name: Build compact JL-Mod DoJa APK
 
 on:
   workflow_dispatch:
@@ -9,6 +9,7 @@ on:
       - "integration/**"
       - "tools/apply_doja_overlay.sh"
       - "tools/patch_microactivity.py"
+      - "tools/enable_compact_release.py"
       - "PocketDoJa-legacy-v1.3.0a-api19-debug.apk"
 
 permissions:
@@ -48,21 +49,24 @@ jobs:
       - name: Apply DoJa-only source and asset overlay
         run: bash tools/apply_doja_overlay.sh
 
-      - name: Build JL-Mod emulator variant
+      - name: Enable minified, installable release build
+        run: python3 tools/enable_compact_release.py upstream/JL-Mod/app/build.gradle.kts
+
+      - name: Build compact ARMv7 emulator APK
         working-directory: upstream/JL-Mod
         shell: bash
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleEmulatorDebug
+          ./gradlew --no-daemon :app:assembleEmulatorRelease
 
-      - name: Verify APK manifest and Universal ABI coverage
+      - name: Verify compact APK compatibility and signature
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find upstream/JL-Mod/app/build/outputs/apk/emulator/debug -type f -name '*.apk' | grep -i universal | head -n 1 || true)"
+          APK="$(find upstream/JL-Mod/app/build/outputs/apk/emulator/release -type f -name '*.apk' | grep -i 'armeabi-v7a' | head -n 1 || true)"
           if [[ -z "$APK" ]]; then
-            echo "Universal APK output not found" >&2
+            echo "ARMv7 release APK not found" >&2
             find upstream/JL-Mod/app/build/outputs/apk -type f -name '*.apk' -print
             exit 1
           fi
@@ -71,21 +75,16 @@ jobs:
           grep -q "sdkVersion:'14'" /tmp/apk-badging.txt
           grep -q "targetSdkVersion:'34'" /tmp/apk-badging.txt
           unzip -Z1 "$APK" | grep -q '^assets/doja-runtime.apk$'
-          ABIS="$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" {print $2}' | sort -u | tr '\n' ' ')"
-          echo "Universal APK ABIs: $ABIS"
-          for abi in x86 armeabi-v7a x86_64 arm64-v8a; do
-            if ! grep -qw "$abi" <<< "$ABIS"; then
-              echo "Missing required ABI: $abi" >&2
-              exit 1
-            fi
-          done
-          echo "Verified APK: $APK"
+          unzip -Z1 "$APK" | grep -q '^lib/armeabi-v7a/'
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+          echo "Verified compact APK: $APK"
+          ls -lh "$APK"
           sha256sum "$APK"
 
-      - name: Upload JL-Mod APK outputs
+      - name: Upload compact ARMv7 APK
         uses: actions/upload-artifact@v4
         with:
-          name: jlmod-doja-universal-debug
-          path: upstream/JL-Mod/app/build/outputs/apk/emulator/debug/*.apk
+          name: jlmod-doja-armv7-compact-release
+          path: upstream/JL-Mod/app/build/outputs/apk/emulator/release/*armeabi-v7a*.apk
           if-no-files-found: error
           retention-days: 14
