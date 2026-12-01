@@ -1,41 +1,58 @@
-# Monster Hunter i for SH — native Java ME rebuild for JL-Mod
+# JL-Mod + DoJa Runtime (Android API 19)
 
-The project is a **full rewrite/port**, not a DoJa compatibility wrapper and not a repackaging exercise. The original DoJa program is treated as a reference for game behavior and as the source of game data. The new application is designed as an ordinary MIDP 2.0 / CLDC 1.1 Java ME game for JL-Mod.
+This repository now targets a single JL-Mod-based Android application with an integrated DoJa runtime. It is no longer a Monster Hunter-to-Java-ME porting project.
 
-## Target
+## Project goal
 
-- Output: `MonsterHunter.jar` + `MonsterHunter.jad`
-- Runtime: JL-Mod on Android KitKat/API 19
-- Device focus: Nokia 6300 4G, including its physical navigation keys and keypad
-- Preserve original Monster Hunter assets, characters, monsters, animation, arena layouts, and hunting mechanics as far as decoding and runtime constraints allow.
+Keep JL-Mod as the Java ME emulator and application shell, then integrate the DoJa runtime used by PocketDoJa so the same app can launch both Java ME applications through JL-Mod's existing MIDP/CLDC runtime and DoJa i-appli games through an embedded OpenDoJa-derived runtime.
 
-## Full-rewrite rule
+Primary Android target: Android 4.4 / API 19, including testing on Nokia 6300 4G. The supplied JL-Mod APK is the baseline reference; the supplied PocketDoJa API 19 APK is the DoJa implementation/reference to inspect. APKs are reference binaries, not source code and not proof that their internals can simply be merged.
 
-Do not build the game around the original DoJa classes. Recreate the application in Java ME-native modules: game loop, input, scenes, resource loading, renderer, animation, collision, AI, combat, UI, audio, and save system. Implement only small adapters where they make ported game logic or converted data easier to reuse. DoJa API emulation is not the architecture.
+## Repository reference binaries
 
-The original bytecode is a behavioral reference to inspect, not the runtime foundation. The original data files are to be decoded and converted into formats efficient for the new Java ME engine. Any data conversion must preserve source files unchanged and record format/version/hash information.
+- JL-Mod v0.87.1 Remod Jafar ARM Universal APK — JL-Mod baseline.
+- PocketDoJa-legacy-v1.3.0a-api19-debug.apk — user's replacement PocketDoJa API 19 APK.
+- mhi_9_ID.jam, mhi_9_ID.jar, mhi_9_ID.sp — Monster Hunter i for SH test package. Keep game files separate from emulator source and do not redistribute copyrighted content.
 
-## Source materials
+## Integration strategy
 
-- `mhi_9_ID.jam` — original DoJa descriptor (DoJa 5.0, SH904i, 240x320).
-- `mhi_9_ID.jar` — original classes and game data.
-- `mhi_9_ID.sp` — supplemental data package; its internal structure still needs reverse engineering.
-- JL-Mod and MascotME are renderer/runtime research references, not assumed drop-in DoJa replacements.
+Do not merge APK files by ZIP extraction, copy activities blindly, or rename packages. Work from source code and integrate runtime components:
 
-Original game material is copyrighted. Keep extracted/converted copyrighted assets local and do not publish them without permission.
+1. Audit JL-Mod source, build configuration, Android minimum SDK, Java/Gradle versions, activity lifecycle, storage access, input and rendering ownership.
+2. Audit the exact PocketDoJa API 19 APK and its corresponding source revision. Identify OpenDoJa runtime modules, DEX conversion utilities, GLES renderer, resource loading and Android-specific dependencies.
+3. Choose the smallest integration seam: keep JL-Mod's launcher/library and MIDP engine intact; add a DoJa package detector/launcher and a separately isolated DoJa runtime module.
+4. Reconcile dependencies, manifest declarations, resources, native libraries, Android support APIs and package conflicts.
+5. Preserve Android API 19 compatibility. Replace APIs newer than 19 only where needed; do not raise minSdk to make integration easier.
+6. Add JAM + matching JAR + optional SP import, validation and launch flow.
+7. Route physical keypad/navigation input to the active runtime. Keep Java ME behavior unchanged.
+8. Build and test both a known Java ME title and a DoJa title. Monster Hunter is the primary DoJa compatibility test.
 
-## Architecture direction
+## Runtime architecture
 
-1. **MIDP platform layer:** MIDlet lifecycle, Canvas, key events, timing, RMS persistence, sound and device capability checks.
-2. **Game core:** deterministic update loop, state machine, scene transitions, gameplay rules and event dispatch.
-3. **Asset pipeline:** parsers for original containers and converters to compact engine-native model, texture, animation, map and collision data.
-4. **3D engine:** renderer abstraction with a tested JL-Mod-compatible backend; model/skin/animation, camera, materials, depth, lighting and 2D overlay.
-5. **World/gameplay:** terrain, collision, player, monster AI, combat/hit reactions, camera behavior, HUD, menus, audio and saves.
-6. **Device input:** configurable Nokia 6300 4G navigation/keypad mapping, verified against actual JL-Mod key codes.
-7. **Profiling:** frame time, render stages, animation, AI, collision, heap and asset loading measured separately on the target device.
+- JL-Mod shell: application lifecycle, library, settings, file selection and Java ME launch.
+- MIDP runtime: existing JL-Mod implementation, unchanged unless integration requires a narrow shared interface.
+- DoJa runtime: OpenDoJa-derived classes and DoJa API implementation isolated behind a runtime adapter.
+- Game package layer: identify JAM/JAR/SP sets, parse descriptors, manage game-specific configuration and storage.
+- Graphics/input bridge: connect DoJa rendering and key events to Android/JL-Mod surfaces without breaking MIDP rendering or keypad handling.
 
-See `docs/PORT_PLAN.md`, `docs/REWRITE_ARCHITECTURE.md`, and `docs/ASSET_INVENTORY.md`.
+Prefer a separate rendering surface/context for DoJa if sharing JL-Mod's renderer would require invasive changes. Reuse host services only through explicit interfaces.
 
-## Status
+## Compatibility and acceptance criteria
 
-The repository currently contains documentation, a diagnostic MIDlet scaffold, and early inspection tooling. **It is not yet a playable port and has not yet produced a verified game JAR/JAD.** The diagnostic Canvas is temporary and must not be mistaken for the game implementation.
+- APK installs and launches on Android 4.4/API 19.
+- Existing Java ME games still install and run as before.
+- DoJa JAM packages can be selected and their matching JAR/SP files resolved.
+- A DoJa test application launches without crashing.
+- Monster Hunter progresses beyond startup and displays its actual 3D scene.
+- Nokia 6300 4G navigation/keypad controls work.
+- No claim of compatibility or performance until verified on device.
+
+## Current status
+
+The repository contains the two APK reference binaries, Monster Hunter test files, and earlier MIDlet/porting scaffolding. No JL-Mod + DoJa integrated APK has been built yet. The earlier Monster Hunter MIDlet scaffold is obsolete for the new project goal and is retained only as historical material until the integration work replaces it.
+
+## Upstream projects
+
+- JL-Mod: https://github.com/woesss/JL-Mod
+- PocketDoJa source organization: https://github.com/shibesan-dev
+- OpenDoJa: https://github.com/GrenderG/openDoJa
