@@ -8,6 +8,7 @@ on:
       - ".github/workflows/audit-reference-apks.yml"
       - "*.apk"
       - "tools/audit_reference_apks.sh"
+      - "tools/decompile_reference_core.sh"
 
 permissions:
   contents: read
@@ -41,6 +42,12 @@ jobs:
         run: |
           set -euo pipefail
           bash tools/audit_reference_apks.sh
+
+      - name: Decompile selected PocketDoJa runtime classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/decompile_reference_core.sh
 
       - name: Upload audit report
         uses: actions/upload-artifact@v4
