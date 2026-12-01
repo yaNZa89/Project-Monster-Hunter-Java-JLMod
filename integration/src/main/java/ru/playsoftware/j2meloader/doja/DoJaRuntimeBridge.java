@@ -618,6 +618,16 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             invokeNoArgs(bridge, "reset");
         } catch (Throwable ignored) {
         }
+        invokeStaticBooleanIfPresent(loader, "com.nttdocomo.ui.AudioPresenter",
+                "setAudioEnabled", false);
+        invokeStaticIfPresent(loader, "com.nttdocomo.ui.AudioPresenter",
+                "releaseStaleSessions");
+        invokeStaticIfPresent(loader, "com.nttdocomo.ui.AudioPresenter",
+                "releaseAllSessions");
+        invokeStaticIfPresent(loader, "com.nttdocomo.ui.AudioPresenter",
+                "releaseAll");
+        invokeStaticIfPresent(loader, "opendoja.host.device.DoJaVibrationSupport",
+                "cancel");
         try {
             Class<?> pathsOwner = loader.loadClass("opendoja.host.OpenDoJaPaths");
             Method resetPath = findSingleArgumentMethod(pathsOwner, "setHostDataRoot");
