@@ -3,6 +3,7 @@ package ru.playsoftware.j2meloader.doja;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -65,6 +66,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
     private volatile Object gameClassLoaderProvider;
     private volatile int sessionId = -1;
     private volatile boolean running;
+    private volatile boolean paused;
 
     public DoJaRuntimeBridge(Context context, FrameSink frameSink, Listener listener) {
         if (context == null) {
@@ -85,6 +87,28 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
 
     public static boolean isSupported() {
         return Build.VERSION.SDK_INT >= 19;
+    }
+
+    public static File resolveJamFile(String input) {
+        if (input == null || input.trim().isEmpty()) {
+            return null;
+        }
+        Uri uri = Uri.parse(input);
+        File file;
+        if (uri.getScheme() == null) {
+            file = new File(input);
+        } else if ("file".equalsIgnoreCase(uri.getScheme())) {
+            file = new File(uri.getPath());
+        } else {
+            // SAF/content URIs must first be imported with their sibling JAR/SP
+            // files; do not silently copy only the JAM descriptor.
+            return null;
+        }
+        if (file.isDirectory()) {
+            File[] jams = file.listFiles(candidate -> isJamFile(candidate));
+            return jams != null && jams.length == 1 ? jams[0] : null;
+        }
+        return isJamFile(file) ? file : null;
     }
 
     public static boolean isJamFile(File file) {
@@ -164,6 +188,9 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             attachInputController(runtimeLoader, runtimeClass, runtime);
             attachShutdownCallback(runtimeClass, runtime);
             running = true;
+            if (paused) {
+                pause();
+            }
 
             // PocketDoJa's launch path returns after IApplication.start(); the
             // runtime remains active on its own callback/render/scheduler threads.
@@ -436,10 +463,11 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
     }
 
     public void pause() {
-        if (!isRunning()) {
+        paused = true;
+        releaseAllKeys();
+        if (runtimeLoader == null) {
             return;
         }
-        releaseAllKeys();
         invokeStaticIfPresent(runtimeLoader, "opendoja.host.DoJaRuntime", "suspendGlobal");
         invokeStaticIfPresent(runtimeLoader, "com.nttdocomo.ui.AudioPresenter",
                 "suspendAllActive");
@@ -448,6 +476,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
     }
 
     public void resume() {
+        paused = false;
         if (!isRunning()) {
             return;
         }
