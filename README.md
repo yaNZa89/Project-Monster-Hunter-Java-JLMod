@@ -33,4 +33,4 @@ See [JL-Mod Source Baseline Audit](docs/JLMOD_SOURCE_BASELINE.md), [Port Plan](d
 
 ## Current status
 
-The repository contains reference APKs and test assets. A source-level integrated build and a single modified JL-Mod APK have not yet been produced. No performance improvement or device test should be claimed until measured.
+The repository now pins the closest matching public JL-Mod source revision (2025-02-13) as a submodule and includes a manual GitHub Actions workflow to inspect both reference APK binaries. The Jafar-specific source delta and PocketDoJa binary internals still need extraction/audit. No DoJa integration or modified APK has been built yet; no performance improvement or device test is claimed.
