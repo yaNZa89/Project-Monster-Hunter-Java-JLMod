@@ -40,3 +40,18 @@ Do not replace the app with current `dev` branch blindly: it has moved on since 
 ## Next binary audit
 
 Obtain the actual APK bytes in a build environment with Android SDK/build-tools (or download the exact repository asset), then inspect with `apkanalyzer`, `aapt dump badging`, `apkanalyzer dex packages`, `unzip -l`, and native-library inventory. Record SHA-256 hashes so later comparisons are reproducible.
+
+## Host integration points found in the source snapshot
+
+The source tree was inspected at the pinned revision, not at today's moving `dev` branch.
+
+- `ru.playsoftware.j2meloader.MainActivity` owns the launcher/library and incoming package intents.
+- `javax.microedition.shell.MicroActivity` owns the MIDlet session lifecycle, pause/resume, screen, key handling and MIDlet launch.
+- `javax.microedition.lcdui.event.EventQueue` is a dedicated serialized event thread with a synchronized queue and event recycling/coalescing behavior. DoJa callbacks should not be pushed into the MIDP queue blindly; use an adapter that preserves each runtime's callback ordering.
+- `javax.microedition.m3g.Platform` creates a single-thread executor named `M3G`; native M3G calls are submitted to it and synchronously awaited. This is a concrete thread-ownership pattern, not a general instruction to run all DoJa work on the UI thread.
+- `com.mexa.opgl.OpglGraphics` owns EGL10/GL interfaces and uses executor-backed GL operations. Its context lifecycle and synchronization need to be traced before sharing any GL surface.
+- `javax.microedition.lcdui.keyboard.KeyMapper` already maps Android DPAD, numeric keypad, star/pound, enter, soft keys, and custom layouts. The DoJa input adapter should consume raw Android key down/up events before or alongside the MIDP mapping without changing MIDP behavior.
+
+### Consequence for DoJa
+
+Keep the DoJa runtime isolated behind a host adapter. Reuse host lifecycle, input source, storage/file-picker services and proven executor/cache patterns, but do not call DoJa Graphics3D through the Mascot Capsule or M3G APIs. DoJa rendering must retain its own API semantics and explicit EGL/GL ownership. The correct GL integration point can only be selected after tracing the complete `OpglGraphics` surface/context lifecycle and inspecting the PocketDoJa APK renderer.
