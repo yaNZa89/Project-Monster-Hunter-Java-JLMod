@@ -18,3 +18,4 @@ cp "$TEST_SRC"/*.java "$TEST_DEST/"
 cp "$ROOT/PocketDoJa-legacy-v1.3.0a-api19-debug.apk" "$ASSETS/doja-runtime.apk"
 python3 "$ROOT/tools/patch_microactivity.py" \
   "$JL/app/src/main/java/javax/microedition/shell/MicroActivity.java"
+python3 "$ROOT/tools/patch_doja_installer.py" "$JL"
