@@ -137,9 +137,12 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
         }
         ClassLoader previousContextLoader = Thread.currentThread().getContextClassLoader();
         try {
+            Log.i(TAG, "API19_SMOKE phase=runtime-loader-start");
             runtimeLoader = loadRuntimeClassLoader();
+            Log.i(TAG, "API19_SMOKE phase=runtime-loader-ready");
             Thread.currentThread().setContextClassLoader(runtimeLoader);
             verifyHostBytecodeToolchain(runtimeLoader);
+            Log.i(TAG, "API19_SMOKE phase=host-bytecode-tools-ready");
             String[] required = {
                     "opendoja.host.DoJaRuntime",
                     "opendoja.host.JamLauncher",
@@ -156,6 +159,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             };
             for (String className : required) {
                 runtimeLoader.loadClass(className);
+                Log.i(TAG, "API19_SMOKE class-ready=" + className);
             }
             Class<?> bufferedImageClass =
                     runtimeLoader.loadClass("opendoja.compat.awt.image.BufferedImage");
@@ -175,6 +179,7 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             frameView.clearFrame();
             bitmap.recycle();
             configureHostServices(runtimeLoader);
+            Log.i(TAG, "API19_SMOKE phase=host-services-ready");
             return true;
         } finally {
             Thread.currentThread().setContextClassLoader(previousContextLoader);
