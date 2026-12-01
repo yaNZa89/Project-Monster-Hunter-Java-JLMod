@@ -186,9 +186,10 @@ public final class DoJaInstallerDialog extends DialogFragment {
             if (sps != null && sps.length == 1) sp = sps[0];
         }
         if (!sp.isFile()) sp = null;
-        if (expectedSpSize > 0 && (sp == null || sp.length() != expectedSpSize)) {
-            throw new IOException("DoJa SP file is missing or has the wrong size. Expected "
-                    + expectedSpSize + " bytes beside the JAM/JAR files.");
+        if (expectedSpSize > 0 && (sp == null || sp.length() < expectedSpSize)) {
+            throw new IOException("DoJa SP file is missing or shorter than the size declared in the JAM. Expected at least "
+                    + expectedSpSize + " bytes beside the JAM/JAR files; found "
+                    + (sp == null ? 0 : sp.length()) + ".");
         }
 
         return new PackageFiles(jam, jar, sp, packageName,
