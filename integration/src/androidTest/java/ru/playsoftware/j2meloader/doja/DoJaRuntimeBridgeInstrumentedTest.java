@@ -4,6 +4,8 @@ import android.content.Context;
 import android.os.Build;
 import android.test.InstrumentationTestCase;
 
+import java.nio.charset.Charset;
+
 /**
  * Loads the supplied DoJa runtime DEX inside the JL-Mod process without
  * selecting or opening any game package.
@@ -13,6 +15,7 @@ public final class DoJaRuntimeBridgeInstrumentedTest extends InstrumentationTest
         assertTrue("This smoke test must run on Android 4.4/API 19 or later",
                 Build.VERSION.SDK_INT >= 19);
 
+        String originalCharset = Charset.defaultCharset().name();
         Context context = getInstrumentation().getTargetContext();
         DoJaRuntimeBridge bridge = new DoJaRuntimeBridge(context,
                 (bitmap, sessionId) -> { },
@@ -29,6 +32,8 @@ public final class DoJaRuntimeBridgeInstrumentedTest extends InstrumentationTest
                 });
         try {
             assertTrue(bridge.verifyRuntimeClasses());
+            assertEquals("DoJa smoke test must restore the host default charset",
+                    originalCharset, Charset.defaultCharset().name());
         } finally {
             bridge.close();
         }
