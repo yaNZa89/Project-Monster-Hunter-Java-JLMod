@@ -86,8 +86,9 @@ These are class-inventory findings, not yet a full method-by-method behavioral a
 - [x] Exact binary manifests, permissions, components, DEX counts, ABI/native library inventories.
 - [x] Full DEX defined-class inventory for both supplied APKs.
 - [x] Initial DoJa subsystem map from PocketDoJa class families.
-- [ ] Method/signature and bytecode inspection of the core PocketDoJa runtime classes.
+- [x] Selected method/signature and bytecode inspection of 28 core PocketDoJa runtime/API classes (JADX 1.5.7; successful CI run 46604126768).
 - [ ] Full Jafar binary-to-upstream source delta audit.
+- [x] Concrete PocketDoJa-to-JL-Mod adapter integration map: `docs/DOJA_ADAPTER_INTEGRATION_MAP.md`.
 - [ ] DoJa host/session/loader implementation.
 - [ ] Renderer adapter implementation and emulator-level validation.
 - [ ] Modified JL-Mod APK build and device testing.
