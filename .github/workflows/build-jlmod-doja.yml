@@ -61,7 +61,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleEmulatorRelease
 
-      - name: Verify compact APK compatibility and signature
+      - name: Verify Universal APK compatibility and signature
         shell: bash
         run: |
           set -euo pipefail
@@ -75,16 +75,7 @@ jobs:
           "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
           grep -q "sdkVersion:'14'" /tmp/apk-badging.txt
           grep -q "targetSdkVersion:'34'" /tmp/apk-badging.txt
-          unzip -Z1 "$APK" | grep -q '^assets/doja-runtime.apk
-
-      - name: Upload compact ARMv7 APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: jlmod-doja-universal-compact-release
-          path: upstream/JL-Mod/app/build/outputs/apk/emulator/release/*universal*.apk
-          if-no-files-found: error
-          retention-days: 14
-
+          unzip -Z1 "$APK" | grep -q '^assets/doja-runtime.apk$'
           for ABI in armeabi-v7a arm64-v8a x86 x86_64; do
             unzip -Z1 "$APK" | grep -q "^lib/$ABI/"
           done
@@ -93,10 +84,10 @@ jobs:
           ls -lh "$APK"
           sha256sum "$APK"
 
-      - name: Upload compact ARMv7 APK
+      - name: Upload compact Universal APK
         uses: actions/upload-artifact@v4
         with:
-          name: jlmod-doja-armv7-compact-release
-          path: upstream/JL-Mod/app/build/outputs/apk/emulator/release/*armeabi-v7a*.apk
+          name: jlmod-doja-universal-compact-release
+          path: upstream/JL-Mod/app/build/outputs/apk/emulator/release/*universal*.apk
           if-no-files-found: error
           retention-days: 14
