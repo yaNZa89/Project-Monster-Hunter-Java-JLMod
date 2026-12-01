@@ -183,6 +183,13 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             if (runtime == null) {
                 throw new IllegalStateException("DoJa launcher returned without a runtime session");
             }
+            if (closed.get()) {
+                try {
+                    runtime.getClass().getMethod("shutdown").invoke(runtime);
+                } catch (Throwable ignored) {
+                }
+                return;
+            }
 
             sessionId = ((Integer) runtimeClass.getMethod("sessionId").invoke(runtime)).intValue();
             attachInputController(runtimeLoader, runtimeClass, runtime);
