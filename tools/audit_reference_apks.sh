@@ -50,23 +50,11 @@ trap 'rm -rf "$TMP"' EXIT
     printf 'Native libraries: '
     unzip -Z1 "$apk" | grep -Ec '^lib/[^/]+/[^/]+\.so$' || true
     echo
-    echo "### DEX class inventory (JADX)"
-    if jadx --no-res -d "$work/decompiled" "$apk" >"$work/jadx.log" 2>&1; then
-      find "$work/decompiled/sources" -type f -name '*.java' 2>/dev/null | sed "s#^$work/decompiled/sources/##; s#/#.#g; s#\.java$##" | sort > "$work/classes.txt"
-      printf 'Decompiled classes: '
-      wc -l < "$work/classes.txt"
-      echo
-      echo "Top-level package counts:"
-      awk -F. '{print $1 "." $2 "." $3}' "$work/classes.txt" | sort | uniq -c | sort -nr | head -n 60
-      echo
-      echo "Runtime-relevant class name matches:"
-      grep -Ei 'doja|j2me|micro3d|mascot|midlet|microedition|loader|renderer|render|audio|sound|vibration|storage|file|jam|jad|classloader|dex' "$work/classes.txt" | head -n 300 || true
-      echo
-      cp "$work/classes.txt" "$OUT/$safe-classes.txt"
-    else
-      echo "JADX failed; see diagnostic excerpt below."
-      tail -n 80 "$work/jadx.log" || true
-    fi
+    echo "### DEX class inventory"
+    python3 tools/dex_inventory.py "$apk" "$OUT/$safe-classes.txt"
+    echo
+    echo "Runtime-relevant class name matches:"
+    grep -Ei 'doja|j2me|micro3d|mascot|midlet|microedition|loader|renderer|render|audio|sound|vibration|storage|file|jam|jad|classloader|dex' "$OUT/$safe-classes.txt" | head -n 300 || true
     echo
     echo "### ZIP entry samples"
     unzip -Z1 "$apk" | grep -E '^(assets/|res/raw/|lib/)' | head -n 160 || true
