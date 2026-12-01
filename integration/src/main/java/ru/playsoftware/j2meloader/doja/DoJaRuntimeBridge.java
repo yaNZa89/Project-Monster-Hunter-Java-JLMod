@@ -214,6 +214,9 @@ public final class DoJaRuntimeBridge implements AutoCloseable {
             // runtime, not JL-Mod's MIDP host loader.
             Thread.currentThread().setContextClassLoader(runtimeLoader);
             configureHostServices(runtimeLoader);
+            if (closed.get()) {
+                return;
+            }
 
             Class<?> pathsClass = runtimeLoader.loadClass("j$.nio.file.Paths");
             Object jamPath = makePath(pathsClass, jamFile.getAbsolutePath());
